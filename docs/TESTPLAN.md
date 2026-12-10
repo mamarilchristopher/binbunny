@@ -1,0 +1,42 @@
+# Device test plan, M0 to M3
+
+Run these on the iPhones after each development build. Record results in `BUILDLOG.md` under "Device test log". Back up anything that matters before testing deletes.
+
+Phones: the iPhone 16 Pro Max that stays on iOS 18, and an iPhone 17 Pro Max on iOS 26 or later.
+
+## M0: blank app
+
+1. Install the development build and open it. The Bin Bunny mark and "Hello from the PC." show.
+2. On the PC, change `HELLO` in `src/app/index.tsx` and save. The phone updates within seconds.
+
+## M1: photo engine
+
+1. Fresh install. Welcome shows. Tap "Let Bin Bunny look".
+2. iOS asks for photo access with: "Bin Bunny looks through the photos on this iPhone to find clutter such as old screenshots and receipts. Nothing is uploaded."
+3. Choose Limited. The explainer shows "Open Settings" and "Continue with the photos I picked". Open Settings, switch to Full Access, come back: the app moves on by itself.
+4. Dev tools > Photo grid. The photo count and screenshot count show, then a grid of the newest 500 photos. Scroll fast from top to bottom: note any blank tiles or stutter.
+5. Done when: the count is right and the grid scrolls smoothly. If thumbnails stay blank, note it: the fallback is a native thumbnail view (a new build).
+
+## M2: recognition
+
+1. The scan screen counts up. Screenshots appear as a pack within a minute.
+2. Leave the app for a minute and come back. The scan picks up where it stopped.
+3. Turn on Low Power Mode. The log says the scan paused. Turn it off: it resumes.
+4. Let the scan finish. Dev tools log has "Recognition pass: N photos in X s". Write the full-scan time in `BUILDLOG.md`.
+5. Dev tools > Show supported labels > Share. Send the list (Apple's label names only) so the pack rules can use the real names. Do this on iOS 18 and on iOS 26.
+6. Check the log line "Rule labels this iOS version does not list". Any label named there needs a rule change.
+7. Junk report: each pack shows a count and four sample photos.
+
+## M3: clear a pack
+
+1. Open a small pack. Every photo starts selected. Tap two to keep them: they dim and show "Keep".
+2. Tap Feed. iOS asks to confirm. Tap Don't Allow: nothing changes and the selection stays.
+3. Tap Feed again, then Delete. The shred plays, then the Cleared numbers.
+4. Open Photos > Recently Deleted. The photos are there. The two kept photos are not.
+5. Back in Bin Bunny, the pack no longer lists the cleared or kept photos.
+6. Safety rails: favourite a photo from a pack in Photos, add another to an album. Both leave the pack.
+7. Done when: one pack is cleared into Recently Deleted on the iOS 18 phone and on the iOS 26 phone.
+
+## Gate: precision
+
+Follow "Measuring precision" in `01-build-handoff.md`: 200 photos per pack (or all), on at least five real libraries. A pack ships at 95% or more on its worst library.

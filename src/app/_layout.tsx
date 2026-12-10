@@ -1,9 +1,43 @@
+// Per-weight imports, so only these six font files ship in the app.
+import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
+import { Fredoka_700Bold } from '@expo-google-fonts/fredoka/700Bold';
+import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
+import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
+import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
+import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 
+import { startLogCollection } from '@/features/debug/logStore';
 import { colors } from '@/theme/theme';
 
+SplashScreen.preventAutoHideAsync();
+startLogCollection();
+
 export default function RootLayout() {
+  // Keys are the font family names used in theme.ts.
+  const [loaded, error] = useFonts({
+    Fredoka_600SemiBold,
+    Fredoka_700Bold,
+    Nunito_400Regular,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+  });
+
+  useEffect(() => {
+    if (loaded || error) {
+      SplashScreen.hideAsync();
+    }
+  }, [loaded, error]);
+
+  if (!loaded && !error) {
+    return null;
+  }
+
   return (
     <>
       <StatusBar style="dark" />
@@ -12,7 +46,9 @@ export default function RootLayout() {
           headerShown: false,
           contentStyle: { backgroundColor: colors.cream },
         }}
-      />
+      >
+        <Stack.Screen name="cleared" options={{ gestureEnabled: false }} />
+      </Stack>
     </>
   );
 }

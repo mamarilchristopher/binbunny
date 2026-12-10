@@ -4,7 +4,8 @@ One line per EAS cloud build, with the reason for it. Native changes are batched
 
 | Date | Profile | Commit | Why this build | Result |
 | --- | --- | --- | --- | --- |
-| | | | No builds yet. The first is the M0 development build | |
+| (planned) | development | `m0-setup` | M0: blank app with the dev client, to prove the build, install and live reload | |
+| (planned) | development | `m1-m3-engine` | M1 to M3 in one build: the Swift photo module (uncompiled until this build), `react-native-svg`, and the photo-access text in Info.plist. Expect one or two follow-up builds for Swift compile fixes | |
 
 ## Device test log
 
