@@ -1,56 +1,61 @@
-# Welcome to your Expo app 👋
+# Bin Bunny
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+An iPhone app that finds photo clutter in packs (old screenshots, receipts, QR codes, blurry shots) and clears a pack into Recently Deleted with one confirmation. Everything runs on the phone. Nothing is uploaded.
 
-## Get started
+React Native + Expo (TypeScript), with one local Swift module for photos and recognition. Built on Windows, compiled on Expo's cloud (EAS Build), tested on real iPhones.
 
-1. Install dependencies
+## Read first
 
-   ```bash
-   npm install
-   ```
+- `docs/01-build-handoff.md`: what to build, in order (M0 to M6), the Swift module contract, packs and rules
+- `brand/BRAND.md` and `src/theme/theme.ts`: colours, type and shape
+- `docs/02-concept-and-plan.md`: the reasoning
+- `docs/design/SCREENS.md` and `docs/design/screens/*.dc.html`: each screen
+- `docs/DECISIONS.md`: decisions made during the build
+- `docs/BUILDLOG.md`: every cloud build and device test
 
-2. Start the app
+## Folders
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+src/app/                    screens (Expo Router: every file is a screen)
+src/components/             shared UI
+src/features/               scan, packs, review
+src/theme/theme.ts          brand tokens, unchanged from the brand pack
+modules/bin-bunny-photos/   the Swift module (from M1)
+assets/                     app icon, splash, mascot, mark
+brand/                      the full brand pack, unchanged
+docs/                       handoff, plan, screens, DECISIONS, BUILDLOG
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Running it (Windows PC + iPhone)
 
-### Other setup steps
+You need Node LTS (22.13 or newer), Git, an Expo account, and a paid Apple Developer membership.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+All commands run in PowerShell inside the `binbunny` folder unless a step says otherwise.
 
-## Learn more
+1. `npm install -g eas-cli` installs Expo's build tool once, for any folder.
+2. `git clone https://github.com/mamarilchristopher/binbunny` in the folder where you keep projects, then `cd binbunny`.
+3. `npm install` downloads the JavaScript packages.
+4. `eas login` signs in to Expo.
+5. `eas init` creates the project on Expo and writes its ID into `app.json`.
+6. `eas device:create` registers an iPhone. Choose "Website", open the link on the iPhone and install the profile. Repeat for each phone.
+7. `eas build --platform ios --profile development` builds the app on Expo's cloud Mac. The first run asks for your Apple login and creates certificates.
+8. Install the build on the iPhone from the link or QR code EAS prints. Then turn on Developer Mode: Settings > Privacy & Security > Developer Mode.
+9. `npx expo start` starts the dev server on the PC. Open Bin Bunny on the iPhone and pick the server. The phone and PC must be on the same Wi-Fi.
 
-To learn more about developing your project with Expo, look at the following resources:
+A development build only needs rebuilding (step 7) when native code or `app.json` changes. TypeScript changes reach the phone in seconds.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Checks
 
-## Join the community
+```
+npm run typecheck
+npm run lint
+```
 
-Join our community of developers creating universal apps.
+## Rules that never bend
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- No photo, thumbnail, recognised text or vector leaves the phone.
+- Deletes go only to Recently Deleted, after the review grid and the iOS confirmation. Only the Swift module deletes.
+- No ads or analytics code before M5.
+- Safety rails stay on and cannot be switched off in v1.
+- Brand files are used as they are. Carrot buttons take Ink text, never white.
+- No speed, battery or memory claims in store or in-app copy.
