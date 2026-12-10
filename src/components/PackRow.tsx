@@ -1,0 +1,57 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { ChevronRightIcon } from '@/components/icons';
+import { PhotoTile } from '@/components/PhotoTile';
+import { packInfo } from '@/features/packs/catalog';
+import type { Pack } from '@/features/photos/photos';
+import { formatBytes, photos } from '@/lib/format';
+import { border, colors, fonts, radius } from '@/theme/theme';
+
+/** A pack with its count, size and sample photos. Tapping opens the review grid. */
+export function PackRow({ pack, onPress }: { pack: Pack; onPress: (pack: Pack) => void }) {
+  const info = packInfo(pack.id);
+  return (
+    <Pressable
+      onPress={() => onPress(pack)}
+      accessibilityRole="button"
+      accessibilityLabel={`${info.name}, ${photos(pack.count)}, ${formatBytes(pack.bytes)}`}
+      accessibilityHint="Opens the pack to review it"
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <View style={styles.top}>
+        <View style={styles.text}>
+          <Text style={styles.name}>{info.name}</Text>
+          <Text style={styles.meta}>
+            {photos(pack.count)}, {formatBytes(pack.bytes)}
+          </Text>
+        </View>
+        <ChevronRightIcon />
+      </View>
+      {pack.sampleIds.length > 0 ? (
+        <View style={styles.samples}>
+          {pack.sampleIds.slice(0, 4).map((id) => (
+            <PhotoTile key={id} id={id} size={52} />
+          ))}
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    backgroundColor: colors.paper,
+    borderWidth: border.width,
+    borderColor: border.color,
+    borderRadius: radius.card,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    gap: 10,
+  },
+  pressed: { opacity: 0.85 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  text: { flex: 1 },
+  name: { fontFamily: fonts.bodyExtraBold, fontSize: 17, color: colors.ink },
+  meta: { fontFamily: fonts.body, fontSize: 14, color: colors.slate },
+  samples: { flexDirection: 'row', gap: 6 },
+});
