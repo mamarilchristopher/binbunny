@@ -15,6 +15,10 @@
       "icon": "./assets/images/icon.png",
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Bin Bunny looks through the photos on this iPhone to find clutter such as old screenshots and receipts. Nothing is uploaded.",
+        "PHPhotoLibraryPreventAutomaticLimitedAccessAlert": true
       }
     },
     "android": {
