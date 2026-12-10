@@ -22,3 +22,29 @@ Decisions made during the build, newest last. Dates are Manila time. The fixed p
 | 14 | Approved by Chris for M1 to M3: `@expo-google-fonts/fredoka`, `@expo-google-fonts/nunito`, `@shopify/flash-list`, `react-native-svg` | Brand fonts, the photo grid, and the mascot. `react-native-svg` is native, so it goes into the next cloud build |
 | 15 | Swift module contract: add `listAssets(offset, limit)` (newest first) and `getSupportedLabels()`. The contract is then frozen | M1's grid needs a list of photos outside any pack. M2 must print Apple's label list on iOS 18 and iOS 26 |
 | 16 | M1 to M3 are written ahead in a second draft PR that builds on the M0 PR, so one cloud build after M0 covers all of them | Saves cloud builds. The Swift code cannot be compiled until that build runs |
+
+### M1 to M3, written ahead (2026-12-11)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 17 | The Swift module lives in `modules/bin-bunny-photos`, made with `create-expo-module --local` (template 58.0.9). Swift 5 language mode, iOS 18.0 minimum, links Photos, Vision and SQLite | Expo autolinks local modules from `modules/`. Swift 5 mode keeps strict-concurrency checks as warnings while the code is still uncompiled |
+| 18 | TypeScript loads the module with `requireOptionalNativeModule`. A build without it shows a "make a new development build" screen instead of crashing | New JavaScript can reach an old build through the dev server |
+| 19 | Each photo counts in one pack only. When it matches several, the most specific pack wins: shopping, chat, receipts, tickets, codes, menus, documents, signs, blurry, then old screenshots | Pack counts add up to the report's total, and a photo never shows in two review grids |
+| 20 | Safety rails and age filters are applied when packs are read, not when photos are scanned. `trashAssets` checks every rail again, in Swift, right before it deletes | A new favourite, album or keep takes effect at once, without a rescan |
+| 21 | A photo that was never scanned and is not a screenshot is never deleted. A face-detection failure counts as a face | Without a face check the face rail cannot be met |
+| 22 | "Edited" means `adjustmentsState == .userAdjusted` (iOS 18). Camera adjustments such as Photographic Styles do not count. The metadata pass logs both counts so this can be checked on a real library | `hasAdjustments` is also true for camera-applied styles, which would hide most recent photos on iPhone 16 and 17 |
+| 23 | "In an album" means any album of the album type: made by the user, shared or synced. Smart albums such as Recents and Favourites do not count | The safer reading of the rail |
+| 24 | Only photos in the user's own library are listed (`includeAssetSourceTypes = .typeUserLibrary`). Live Photos and bursts are never scanned or suggested | Shared and synced photos cannot be deleted by the app. Live Photos and bursts are out of scope for v1 |
+| 25 | Photo size reads PhotoKit's `fileSize` key, guarded so a missing key returns 0. iOS 27 adds a public `dataSize`; switch to it once EAS builds with the iOS 27 SDK | No public API on iOS 18 to 26. Open risk: App Review could question the private key |
+| 26 | The index file sits in Application Support and is excluded from iCloud and computer backups | Signals derived from photos stay on this phone |
+| 27 | Recognition uses a thumbnail about 384 px on its long side, with network access off. Photos only in iCloud are skipped and counted as "not on the phone" | Handoff scan pipeline; no download of originals |
+| 28 | Text recognition runs at the accurate level with language correction off, only on screenshots, utility images and text-like labels. Text becomes counts and flags in memory and is never stored or logged | Rule: no recognised text leaves the phone or is kept |
+| 29 | The scan pauses in Low Power Mode, when the phone is hot, and when the app goes to the background. It resumes on its own when that ends | Handoff scan pipeline, step 6 |
+| 30 | `trashAssets` has no pack argument, so a clear is recorded under each photo's current pack | Keeps the frozen contract |
+| 31 | Tapping a photo in the review grid saves `keep` straight away, so a kept photo is never suggested again. "Select all" clears the keeps | Matches the `decisions` table in the handoff |
+| 32 | Grid thumbnails use expo-image with `ph://` addresses and a memory-only cache. expo-image's loader may download an iCloud original to show it; that is Apple's own sync, and nothing is sent from the phone | Handoff: try expo-image first, add a native thumbnail view only if scrolling is not smooth |
+| 33 | The mascot uses the brand pack's 512 px PNG poses with a small Reanimated sway. The per-part SVG animation waits for M4 | Keeps M3 small. `react-native-svg` is in this build so M4 needs no new native build for it |
+| 34 | Only the six font files in use are bundled (per-weight imports) | Smaller app |
+| 35 | `PHPhotoLibraryPreventAutomaticLimitedAccessAlert` is on. Limited access shows the explainer with Settings and a "Continue with the photos I picked" button | The app explains limited access itself |
+| 36 | The Cleared screen leaves out the streak and daily-clears tiles | Those belong to M4 and M5 |
+| 37 | Dev tools (logs, scan controls, label list, the M1 photo grid) show only in development builds | No Xcode debugger in this setup |
