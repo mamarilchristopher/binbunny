@@ -78,7 +78,7 @@ export default function Debug() {
         <SecondaryButton label="Start scan" onPress={() => module.startScan()} disabled={scan.running} />
         <SecondaryButton label="Pause scan" onPress={() => module.pauseScan()} disabled={!scan.running} />
         <SecondaryButton label="Photo grid (M1 check)" onPress={() => router.push('/library')} />
-        <SecondaryButton label="Junk haul" onPress={() => router.push('/report')} />
+        <SecondaryButton label="Clutter haul" onPress={() => router.push('/report')} />
         <SecondaryButton label="Show supported labels" onPress={loadLabels} />
         {labels ? <SecondaryButton label={`Share ${labels.length} labels`} onPress={shareLabels} /> : null}
         <SecondaryButton label="Share log" onPress={shareLogs} disabled={logs.length === 0} />

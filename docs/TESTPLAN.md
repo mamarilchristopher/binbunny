@@ -49,7 +49,7 @@ Phones: the iPhone 16 Pro Max that stays on iOS 18, and an iPhone 17 Pro Max on 
 
 ## Snacks, skip and sharing
 
-1. The report, scan and review screens say "snack", never "pack"; "munched", never "shredded"; "rummaging", never "sniffing".
+1. The report, scan and review screens say "snack", never "pack"; "munched", never "shredded"; "rummaging", never "sniffing"; "clutter", never "junk".
 2. Open a snack and tap "Skip this snack": the next biggest snack opens. Back on the report, "Start munching" opens a snack other than the skipped one.
 3. Clear a snack. The Cleared screen shows "Up next" with a snack. Tap "Skip this snack" there: a different snack shows. "Next snack" opens it. "Done for now" goes to the report.
 4. Back on the report, "Munched so far" shows this session's count. After the first full scan with full access, it also shows the library "down to" line.

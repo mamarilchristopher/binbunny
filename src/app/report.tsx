@@ -41,13 +41,13 @@ function shareMessage(stats: Stats | null, session: Session, junkCount: number):
   if (since) {
     return (
       `With Bin Bunny my photo library went from ${formatCount(since.firstPhotos)} to ` +
-      `${formatCount(since.photosNow)} photos. ${formatCount(since.clearedCount)} junk photos munched so far.`
+      `${formatCount(since.photosNow)} photos. ${formatCount(since.clearedCount)} photos of clutter munched so far.`
     );
   }
   if (session.clearedCount > 0) {
-    return `I just fed Bin Bunny ${formatCount(session.clearedCount)} junk photos.`;
+    return `I just fed Bin Bunny ${formatCount(session.clearedCount)} photos of clutter.`;
   }
-  return `Bin Bunny dug up ${formatCount(junkCount)} junk photos in my library.`;
+  return `Bin Bunny dug up ${formatCount(junkCount)} photos of clutter in my library.`;
 }
 
 /** Screen 2, Junk report ("Your junk haul"): total junk, progress, the five biggest snacks, and every other snack. */
@@ -104,21 +104,21 @@ export default function Report() {
         state={totalCount > 0 ? 'hungry' : 'idle'}
         text={
           totalCount > 0
-            ? `I rummaged through ${formatCount(scan.scanned)} photos. Here is the junk.`
+            ? `I rummaged through ${formatCount(scan.scanned)} photos. Here is the clutter.`
             : loading
-              ? 'Counting the junk…'
-              : 'I found no junk yet. Nice and tidy.'
+              ? 'Counting the clutter…'
+              : 'I found no clutter yet. Nice and tidy.'
         }
       />
-      <Text style={type.title}>Your junk haul</Text>
+      <Text style={type.title}>Your clutter haul</Text>
       {!scan.done && scan.total > 0 ? (
         <InfoBanner>
           {`Still rummaging: ${formatCount(scan.scanned)} of ${formatCount(scan.total)} checked. More snacks turn up as I go.`}
         </InfoBanner>
       ) : null}
-      <View style={styles.totalCard} accessible accessibilityLabel={`${formatCount(totalCount)} photos look like junk`}>
+      <View style={styles.totalCard} accessible accessibilityLabel={`${formatCount(totalCount)} photos look like clutter`}>
         <Text style={styles.totalNumber}>{formatCount(totalCount)}</Text>
-        <Text style={styles.totalLabel}>photos look like junk</Text>
+        <Text style={styles.totalLabel}>photos look like clutter</Text>
         <Text style={type.onInkMuted}>
           About {formatBytes(totalBytes)} across {packs.length} {packs.length === 1 ? 'snack' : 'snacks'}
         </Text>

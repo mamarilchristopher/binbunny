@@ -48,7 +48,7 @@ export default function Welcome() {
         <>
           <PrimaryButton label="Let Bin Bunny look" onPress={askForAccess} busy={asking} />
           <Text style={[type.caption, styles.center]}>
-            Next, iOS asks for photo access. Choose Full Access so no junk is missed.
+            Next, iOS asks for photo access. Choose Full Access so no clutter is missed.
           </Text>
         </>
       }
@@ -65,7 +65,7 @@ export default function Welcome() {
       <Text style={[type.body, styles.center]}>
         {/* No-break spaces keep "what goes. It munches." on one line, so "munches." never sits alone. */}
         {
-          'It rummages through your photos for junk, like old screenshots, receipts, blurred photos and sometimes carrots! You pick what\u00A0goes.\u00A0It\u00A0munches.'
+          'It rummages through your photos for clutter, like old screenshots, receipts, blurred photos and sometimes carrots! You pick what\u00A0goes.\u00A0It\u00A0munches.'
         }
       </Text>
       <View style={styles.promises}>
