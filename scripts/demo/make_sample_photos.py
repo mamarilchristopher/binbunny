@@ -1135,6 +1135,59 @@ def parcel_photo():
     return as_camera_photo(img, blur=0.7)
 
 
+def draw_carrot(d, x, y, length, angle, width=26, tops=True):
+    """A whole carrot from its top at (x, y), pointing along `angle` degrees, with leafy tops."""
+    a = math.radians(angle)
+    ux, uy = math.cos(a), math.sin(a)
+    px, py = -uy, ux
+    tip = (x + ux * length, y + uy * length)
+    half = width / 2
+    body = [(x + px * half, y + py * half), tip, (x - px * half, y - py * half)]
+    d.polygon(body, fill=(236, 112, 24))
+    d.polygon([(x + px * half * 0.4, y + py * half * 0.4), tip, (x + px * half, y + py * half)], fill=(214, 92, 14))
+    for k in range(1, 6):
+        t = k / 6
+        cx, cy = x + ux * length * t, y + uy * length * t
+        r = half * (1 - t) * 0.7
+        d.line((cx - px * r, cy - py * r, cx - px * r * 0.2, cy - py * r * 0.2), fill=(190, 80, 10), width=2)
+    d.ellipse((x - half, y - half, x + half, y + half), fill=(236, 112, 24))
+    if tops:
+        for k in range(5):
+            b = a + math.pi + math.radians(rng.uniform(-35, 35))
+            L = rng.uniform(40, 70)
+            d.line((x, y, x + math.cos(b) * L, y + math.sin(b) * L), fill=rng.choice([(60, 140, 50), (80, 160, 60), (50, 120, 45)]), width=5)
+
+
+def carrot_photo(kind):
+    """Carrots, for the carrot easter egg (Carrot snack). Found by word search for "carrot"."""
+    tag(labels=["carrot", "vegetable", "produce", "food"])
+    w, h = PHOTO
+    if kind == "bunch":
+        img = table_background(PHOTO)
+        d = ImageDraw.Draw(img)
+        for k in range(5):
+            draw_carrot(d, 130 + k * 22 + rng.randint(-6, 6), 120 + rng.randint(-10, 10), rng.randint(250, 300), 80 + k * 4 - 8)
+    elif kind == "board":
+        img = table_background(PHOTO)
+        d = ImageDraw.Draw(img)
+        d.rounded_rectangle((40, 90, w - 40, h - 70), 22, fill=(214, 176, 124))
+        draw_carrot(d, 90, 150, 220, 28, width=30)
+        for _ in range(14):
+            cx, cy, r = rng.randint(90, w - 90), rng.randint(300, h - 110), rng.randint(14, 20)
+            d.ellipse((cx - r, cy - r * 0.8, cx + r, cy + r * 0.8), fill=(240, 120, 30))
+            d.ellipse((cx - r * 0.45, cy - r * 0.35, cx + r * 0.45, cy + r * 0.35), fill=(250, 160, 70))
+    else:
+        img = sky_and_ground(ground=(110, 78, 52), horizon=150)
+        d = ImageDraw.Draw(img)
+        d.polygon([(30, 280), (w - 30, 280), (w - 60, h - 30), (60, h - 30)], fill=(150, 110, 60))
+        for k in range(7):
+            draw_carrot(d, 70 + k * 36, 250 + rng.randint(-10, 10), rng.randint(120, 170), 90 + rng.randint(-25, 25), width=22)
+        d.polygon([(30, 300), (w - 30, 300), (w - 60, h - 30), (60, h - 30)], fill=(165, 122, 70))
+        for k in range(6):
+            d.line((50 + k * 6, 320 + k * 26, w - 50 - k * 6, 320 + k * 26), fill=(130, 95, 50), width=3)
+    return as_camera_photo(img, blur=0.8)
+
+
 OTHER = [
     lambda: car_photo(), lambda: car_photo(), lambda: pet_photo("dog"), lambda: pet_photo("cat"),
     lambda: pool_photo(), lambda: drink_photo("coffee"), lambda: drink_photo("juice"), lambda: plate_photo(),
@@ -1144,6 +1197,8 @@ OTHER = [
     lambda: shot_promo(), lambda: shot_eats(), lambda: shot_eats(), lambda: shot_size_chart(),
     lambda: shot_payment(), lambda: shot_payment(), lambda: invoice_photo(), lambda: label_photo(),
     lambda: business_card_photo(), lambda: check_photo(), lambda: parcel_photo(),
+    # Last, so the photos above keep their random numbers.
+    lambda: carrot_photo("bunch"), lambda: carrot_photo("board"), lambda: carrot_photo("basket"),
 ]
 
 
