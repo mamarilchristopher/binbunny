@@ -1,14 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import { BinBunny } from '@/components/BinBunny';
-import { PrimaryButton, SecondaryButton } from '@/components/Button';
-import { ShareIcon } from '@/components/icons';
+import { PrimaryButton, TextButton } from '@/components/Button';
 import { InfoBanner } from '@/components/InfoBanner';
+import { PackRow } from '@/components/PackRow';
 import { Screen } from '@/components/Screen';
 import { type } from '@/components/typography';
-import { photosModule } from '@/features/photos/photos';
+import { usePacks } from '@/features/packs/usePacks';
+import type { Pack } from '@/features/photos/photos';
+import { packQueue, skipPack, useSession } from '@/features/session/session';
 import { formatBytes, formatCount } from '@/lib/format';
 import { colors } from '@/theme/theme';
 
@@ -25,30 +27,24 @@ const NUMBERS_DELAY_MS = 2600;
 
 /**
  * Screen 5, Cleared. Reached only after iOS confirmed the delete, so the shred plays
- * only for photos that really went to Recently Deleted.
+ * only for photos that really went to Recently Deleted. Sharing lives on the report,
+ * with this session's and since-install totals, not here for one snack.
  */
 export default function Cleared() {
   const params = useLocalSearchParams<{ count?: string; bytes?: string; packId?: string; wordId?: string }>();
-  // A clear from word search goes back to search; a pack clear offers the next pack.
+  // A clear from word search goes back to search; a snack clear offers the next snack.
   const fromSearch = Boolean(params.wordId);
   const count = Number(params.count ?? 0);
   const bytes = params.bytes ? Number(params.bytes) : null;
   // With Reduce Motion the still Full pose shows, with paper scraps drawn around it.
   const reduceMotion = useReducedMotion();
+  const { packs, loading } = usePacks();
+  const { skipped } = useSession();
+  const queue = packQueue(packs, params.packId, skipped);
+  const upNext = fromSearch ? undefined : queue[0];
 
-  async function nextPack() {
-    const packs = (await photosModule?.getPacks()) ?? [];
-    const next = packs.filter((pack) => pack.count > 0).sort((a, b) => b.count - a.count)[0];
-    if (next) {
-      router.replace({ pathname: '/pack/[id]', params: { id: next.id } });
-    } else {
-      router.replace('/report');
-    }
-  }
-
-  async function shareNumbers() {
-    await Share.share({ message: `Bin Bunny just shredded ${formatCount(count)} junk photos.` });
-  }
+  const openPack = (pack: Pack) => router.replace({ pathname: '/pack/[id]', params: { id: pack.id } });
+  const doneForNow = () => router.replace('/report');
 
   return (
     <Screen
@@ -57,10 +53,12 @@ export default function Cleared() {
         <>
           {fromSearch ? (
             <PrimaryButton label="Search another word" onPress={() => router.replace('/search')} />
+          ) : upNext || loading ? (
+            <PrimaryButton label="Next snack" onPress={() => upNext && openPack(upNext)} disabled={!upNext} />
           ) : (
-            <PrimaryButton label="Next pack" onPress={nextPack} />
+            <PrimaryButton label="Back to report" onPress={doneForNow} />
           )}
-          <SecondaryButton label="Share my numbers" icon={<ShareIcon />} onPress={shareNumbers} />
+          {fromSearch || upNext ? <TextButton label="Done for now" onPress={doneForNow} /> : null}
         </>
       }
     >
@@ -94,6 +92,15 @@ export default function Cleared() {
           <Text style={[type.bodySmall, styles.center]}>{formatBytes(bytes)} frees up when the bin empties.</Text>
         ) : null}
       </Animated.View>
+      {upNext ? (
+        <Animated.View entering={FadeIn.delay(NUMBERS_DELAY_MS).duration(300)} style={styles.upNext}>
+          <View style={styles.upNextHeader}>
+            <Text style={type.sectionLabel}>Up next</Text>
+            {queue.length > 1 ? <TextButton label="Skip this snack" onPress={() => skipPack(upNext.id)} /> : null}
+          </View>
+          <PackRow pack={upNext} onPress={openPack} />
+        </Animated.View>
+      ) : null}
       <InfoBanner title="Want the space right now?">
         Open Photos, go to Recently Deleted, then tap Delete All. Otherwise iOS empties it in about 30 days.
       </InfoBanner>
@@ -107,4 +114,6 @@ const styles = StyleSheet.create({
   numbers: { gap: 4 },
   scrap: { position: 'absolute', borderWidth: 2, borderColor: colors.ink, borderRadius: 3 },
   center: { textAlign: 'center' },
+  upNext: { gap: 6 },
+  upNextHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
 });

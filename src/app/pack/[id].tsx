@@ -13,6 +13,7 @@ import { type } from '@/components/typography';
 import { logFromApp } from '@/features/debug/logStore';
 import { packInfo } from '@/features/packs/catalog';
 import { photosModule, type Asset, type TrashStatus } from '@/features/photos/photos';
+import { clearedBytes, packQueue, recordClear, skipPack } from '@/features/session/session';
 import { formatBytes, formatCount, photos } from '@/lib/format';
 import { border, colors, radius, spacing } from '@/theme/theme';
 
@@ -25,7 +26,7 @@ const MESSAGES: Record<Exclude<TrashStatus, 'deleted'>, string> = {
   failed: 'Nothing was deleted. Try again in a moment.',
 };
 
-/** Screen 4, Review a pack: every photo starts selected. Tap one to keep it. */
+/** Screen 4, Review a snack (a pack in code): every photo starts selected. Tap one to keep it. */
 export default function ReviewPack() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const packId = String(id);
@@ -56,7 +57,7 @@ export default function ReviewPack() {
         if (!cancelled) setComplete(true);
       } catch (error) {
         logFromApp('error', `Loading pack ${packId} failed: ${String(error)}`);
-        if (!cancelled) setNotice('Bin Bunny couldn’t load this pack. Go back and try again.');
+        if (!cancelled) setNotice('Bin Bunny couldn’t load this snack. Go back and try again.');
       }
     })();
     return () => {
@@ -110,6 +111,7 @@ export default function ReviewPack() {
       const result = await module.trashAssets(ids);
       logFromApp('info', `Feed ${ids.length}: ${result.status}, ${result.count} deleted`);
       if (result.status === 'deleted') {
+        recordClear(result.count, clearedBytes(bytes, ids.length, result.count));
         router.replace({
           pathname: '/cleared',
           params: {
@@ -127,6 +129,18 @@ export default function ReviewPack() {
       setNotice(MESSAGES.failed);
     }
     setFeeding(false);
+  }
+
+  /** Moves this snack to the back of the queue and opens the next one. */
+  async function skip() {
+    skipPack(packId);
+    const packs = await module.getPacks().catch(() => []);
+    const next = packQueue(packs, packId)[0];
+    if (next) {
+      router.replace({ pathname: '/pack/[id]', params: { id: next.id } });
+    } else {
+      router.replace('/report');
+    }
   }
 
   const cellWidth = (width - spacing.screen * 2 + GAP) / 3;
@@ -150,6 +164,9 @@ export default function ReviewPack() {
             disabled={!complete || selected.length === 0}
             accessibilityHint="iOS asks you to confirm. Photos go to Recently Deleted."
           />
+          <View style={styles.skip}>
+            <TextButton label="Skip this snack" onPress={skip} disabled={feeding} />
+          </View>
         </>
       }
     >
@@ -171,7 +188,7 @@ export default function ReviewPack() {
       <InfoBanner icon={<ShieldIcon />}>Faces, favourites and albums are skipped</InfoBanner>
       {complete && assets.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={[type.body, styles.center]}>This pack is empty now.</Text>
+          <Text style={[type.body, styles.center]}>This snack is all gone.</Text>
         </View>
       ) : (
         <View style={styles.grid}>
@@ -217,4 +234,5 @@ const styles = StyleSheet.create({
   gridContent: { paddingBottom: spacing.md },
   cell: { paddingHorizontal: GAP / 2, paddingBottom: GAP },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  skip: { alignItems: 'center', marginTop: -8 },
 });
