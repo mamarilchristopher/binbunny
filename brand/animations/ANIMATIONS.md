@@ -12,6 +12,8 @@ Added 11 December 2026 for Play fetch, approved by Chris: `fetch-catch` (a left 
 
 Changed 12 December 2026, at Chris's request: the full pose now shows the same smile and two upper front teeth as idle and the logo. The old tilted paper scrap at the corner of its mouth read as a crooked lower tooth. `full-loop`, `shred-munch-loop` and `munch-carrot` were rendered again; all joins below still match.
 
+Added 12 December 2026 for the carrot easter egg, picked by Chris from three options each: `beg-carrots` (Chris's mix of "pretty please" and "carrot eyes"), `carrot-feast` (the "typewriter" feast, then a settle into the bin belly up) and `lounging-loop` ("lounging belly up"). Chris's rule: keep it rare and short, so `beg-carrots` plays once when carrot photos turn up and again only on a tap, never on a timer, and `carrot-feast` plays once after iOS confirms the carrot snack. The unpicked options are in git history (`source/carrot_egg.py`, commit 4721b70). In the app as `assets/mascot/anim/bin-bunny-beg-carrots-transparent.webp`, `bin-bunny-carrot-feast-transparent.webp` and `bin-bunny-lounging-loop-transparent.webp`. Reduce Motion stills, cut the same way as the rummaging still: `bin-bunny-begging-512.png` (`beg-carrots` at 0.86 s) and `bin-bunny-lounging-512.png` (`lounging-loop` at 0 s).
+
 ## The set
 
 | Clip | Type | Length | Where it plays | Starts on | Ends on |
@@ -30,6 +32,9 @@ Changed 12 December 2026, at Chris's request: the full pose now shows the same s
 | `rummaging-loop` | Loop | 3.6 s | Scan, in place of `sniffing-loop`. Head down in the bin, tail up, back feet kicking, clutter flung out; then a hop out, a flip and a head-first dive back in | Tail up | Tail up |
 | `fetch-catch` | One-shot | 1.0 s | Play fetch, on every feed. A mini carrot flies up from the photo, Bin Bunny catches it in its mouth and eats it in two quick chomps | Idle | Idle |
 | `sad-keep` | One-shot | 1.6 s | Play fetch, on every keep. After a keep: ears droop, worried brows, a small frown, a tear and a sigh, then it perks back up | Idle | Idle |
+| `beg-carrots` | One-shot | 2.0 s | The haul's Carrot snack card: once when carrot photos turn up, again on a tap. Paws clasped, the eyes pop into carrots, three quick hops, a hopeful head tilt with a drool drop, then back to idle | Idle | Idle |
+| `carrot-feast` | One-shot | 4.1 s | Cleared, only after iOS confirms the carrot snack. Three carrots drop into the bin; it grabs one at a time and eats each end to end, cheeks filling up, a gulp and a sigh; then it flops back in the bin belly up | Idle | Lounging |
+| `lounging-loop` | Loop | 3.6 s | Cleared after `carrot-feast`. Lying back in the bin like a bathtub, one paw over the rim, round belly rising and falling, toes wiggling, one small burp | Lounging | Lounging |
 
 ## What chains cleanly
 
@@ -41,6 +46,8 @@ These joins were tested by rendering both frames and comparing them. Each pair i
 - `celebrate` → `idle-loop`
 - `shredding` → `full-loop`
 - `shredding` → `munch-carrot` → `shredding`, which is how `shred-munch-loop` is made
+- `idle-loop` → `beg-carrots` → `idle-loop`
+- `idle-loop` → `carrot-feast` → `lounging-loop`
 
 Other changes have no clip of their own: Idle to Hungry, Idle to Sniffing, anything to Asleep, and `asleep-loop` into `wake-up`. Cross-fade those over about 150 ms.
 

@@ -1,4 +1,4 @@
-import math, sys, os, subprocess
+import math, sys, os, subprocess, random
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import anim as A
@@ -547,6 +547,288 @@ def sc_sad(t, bg=None):                       # 1.6 s one-shot: idle -> watches 
     front = sigh(0.78, t)
     return compose(f, D=D, R=R, ear_l=el, ear_r=er, paw=pw, front=front, bg=bg)
 
+# ======================================================================================
+# Carrot easter egg (Chris, 11 December 2026). A scan that finds photos of carrots pins a "Carrot snack"
+# at the top of the haul. Chris picked these from three options each (the drafts are in git history,
+# commit 4721b70, brand/animations/source/carrot_egg.py):
+#   beg-carrots    one-shot, idle -> idle (2.0 s): plays once when carrots turn up, again only on a tap.
+#   carrot-feast   one-shot (4.1 s): idle -> three carrots eaten typewriter style -> settles in the bin
+#                  belly up. Its last frame is lounging-loop's first.
+#   lounging-loop  calm loop (3.6 s) on Cleared after the carrot snack.
+# Rule from Chris: keep it rare and short. Nothing here plays on a timer.
+# ======================================================================================
+
+def pop(t, t0, dur, hold=0.65):
+    """0 -> overshoot to 1 -> hold -> fade, for sparkles."""
+    u = (t - t0) / dur
+    if u <= 0 or u >= 1: return 0.0
+    return out_back(u / 0.3, 2.6) if u < 0.3 else (1.0 if u < hold else 1 - (u - hold) / (1 - hold))
+
+def mouth_x(kind, ph=0.0):
+    """Extra mouths: a chewing squiggle and a tiny burp 'o'."""
+    L = f'fill="none" stroke="{INK}" stroke-width="3" stroke-linecap="round"'
+    if kind == 'chew':
+        a = 3 * math.cos(ph)
+        return f'<path d="M100 110 v3 M92 {117 - 0.5 * a:.2f} q4 {-a:.2f} 8 0 q4 {a:.2f} 8 0" {L}/>'
+    if kind == 'open_teeth':   # open mouth with the two upper front teeth showing
+        ry = 6 * ph
+        return (f'<path d="M100 110 v3" {L}/><ellipse cx="100" cy="{113.5 + ry:.2f}" rx="7" ry="{ry:.2f}" fill="{INK}"/>'
+                f'<ellipse cx="100" cy="{113.5 + ry * 1.55:.2f}" rx="4" ry="{2.2 * ph:.2f}" fill="{CARROT}"/>'
+                f'<rect x="95.8" y="113" width="8.4" height="5.6" rx="1.6" fill="{WHITE}" stroke="{INK}" stroke-width="2.2"/>')
+    if kind == 'burp':
+        return f'<path d="M100 110 v3" {L}/><ellipse cx="100" cy="118" rx="3.2" ry="3.6" fill="{INK}"/>'
+
+def face_puff(eyes_svg, mouth_svg, puff=0.0, blush=(8, 5, 0.7), nose=1.0):
+    """The face with stuffed cheeks bulging out at the sides. puff 0 is the normal face."""
+    if puff <= 0.01: return face(eyes_svg, mouth_svg, blush, nose)
+    off = 34 + 7 * puff; rx = 8 + 10 * puff; ry = 7 + 8.5 * puff; cy = 117
+    shapes = [('ellipse', 100, 104, 46, 38), ('ellipse', 100 - off, cy, rx, ry), ('ellipse', 100 + off, cy, rx, ry)]
+    outline = ''.join(f'<ellipse cx="{x:.2f}" cy="{y:.2f}" rx="{a:.2f}" ry="{b:.2f}" fill="{CREAM}" stroke="{INK}" stroke-width="5"/>' for _, x, y, a, b in shapes)
+    fill = ''.join(f'<ellipse cx="{x:.2f}" cy="{y:.2f}" rx="{a:.2f}" ry="{b:.2f}" fill="{CREAM}"/>' for _, x, y, a, b in shapes)
+    brx, bry, op = blush
+    bx = 30 + 9 * puff
+    bl = (f'<ellipse cx="{100 - bx:.2f}" cy="{113 + 2 * puff:.2f}" rx="{brx:.2f}" ry="{bry:.2f}" fill="{PEACH}" opacity="{op}"/>'
+          f'<ellipse cx="{100 + bx:.2f}" cy="{113 + 2 * puff:.2f}" rx="{brx:.2f}" ry="{bry:.2f}" fill="{PEACH}" opacity="{op}"/>')
+    nose_svg = f'<path d="M95 104 h10 l-5 6 z" fill="{CARROT}" stroke="{INK}" stroke-width="2.5" stroke-linejoin="round" transform="translate(100 106) scale({nose:.3f}) translate(-100 -106)"/>'
+    return outline + fill + bl + eyes_svg + nose_svg + mouth_svg
+
+def carrot_eye(cx, cy, s, rot=0.0):
+    """A little carrot in place of an eye, like heart eyes. Tip down, Ink leaves up."""
+    if s <= 0.02: return ''
+    lv = ''.join(f'<ellipse cx="0" cy="-11" rx="2.2" ry="4.8" fill="{INK}" transform="rotate({a} 0 -6.5)"/>' for a in (-38, 0, 38))
+    body = (f'<path d="M-6.8 -5.5 Q0 -9 6.8 -5.5 L1.5 9.5 Q0 11.8 -1.5 9.5 Z" fill="{CARROT}" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/>'
+            f'<path d="M-4.2 -0.5 l2.6 1.1 M3.6 3.8 l-2.2 0.9" fill="none" stroke="{INK}" stroke-width="1.8" stroke-linecap="round" opacity="0.55"/>'
+            f'<circle cx="-2.6" cy="-3.2" r="1.5" fill="{WHITE}"/>')
+    return f'<g transform="translate({cx:.2f} {cy:.2f}) rotate({rot:.2f}) scale({s:.3f})">{lv}{body}</g>'
+
+def paw(x, y, rot=0.0, s=1.0):
+    if s <= 0.02: return ''
+    return (f'<ellipse cx="{x:.2f}" cy="{y:.2f}" rx="12" ry="8.5" fill="{CREAM}" stroke="{INK}" stroke-width="4.5" '
+            f'transform="translate({x:.2f} {y:.2f}) rotate({rot:.2f}) scale({s:.3f}) translate({-x:.2f} {-y:.2f})"/>')
+
+def puff_cloud(x, y, a, s=1.0):
+    """A small puff (burp or sigh) that rises and fades; a runs 0..1."""
+    if not 0 <= a <= 1: return ''
+    return (f'<g opacity="{(1 - a) * smooth(0, 0.15, a):.2f}" transform="translate({x:.2f} {y - 20 * a:.2f}) scale({(0.6 + 0.6 * a) * s:.3f})">'
+            f'<path d="M-9 2 a5 5 0 0 1 4 -8 a6 6 0 0 1 11 1 a4.5 4.5 0 0 1 2 8 z" fill="{WHITE}" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/></g>')
+
+def crumbs(t, list_, ox, oy, life=0.45, gy=A.G):
+    o = ''
+    for q in list_:
+        a = t - q['t0']
+        if 0 <= a <= life:
+            x = ox + q['vx'] * a; y = oy + q['vy'] * a + 0.5 * gy * a * a
+            o += (f'<rect x="{-q["w"] / 2:.2f}" y="{-q["w"] / 2:.2f}" width="{q["w"]:.2f}" height="{q["w"]:.2f}" rx="1.2" fill="{q["col"]}" '
+                  f'stroke="{INK}" stroke-width="2" opacity="{clamp((life - a) / 0.15):.2f}" transform="translate({x:.2f} {y:.2f}) rotate({q["vr"] * a:.1f})"/>')
+    return o
+
+def make_crumbs(seed, times, k=4, spread=120, vy=(-190, -90)):
+    r = random.Random(seed)
+    return [dict(t0=tb + 0.015 * j, vx=r.uniform(-spread, spread), vy=r.uniform(*vy), vr=r.uniform(-500, 500),
+                 col=r.choice([CARROT, CARROT, PEACH]), w=r.uniform(3.8, 5.8)) for tb in times for j in range(k)]
+
+def svg_wrap(inner, bg=None):
+    bgrect = f'<rect width="{SIZE}" height="{SIZE}" fill="{bg}"/>' if bg else ''
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {SIZE} {SIZE}" width="{SIZE}" height="{SIZE}">{bgrect}'
+            f'<defs><clipPath id="above"><path d="M-80 -140 H280 V127 H158 V136 H42 V127 H-80 Z"/></clipPath></defs>'
+            f'<g transform="scale({SC}) translate({OX} {OY})">{inner}</g></svg>')
+
+
+S_BLUSH = (10, 6.5, 0.9)
+S_MOUTH = mouth('idle')                       # the logo's smile with its upper front teeth
+def sc_S(t=0.0, bg=None):
+    return compose(face(eyes('happy'), S_MOUTH, blush=S_BLUSH), bg=bg)
+
+def idle0(bg=None): return sc_idle(0.0, bg)
+
+
+# --- Beg AB: "Pretty please with carrot eyes" (2.0 s), Chris's combo of A and B. Paws clasp under the
+# chin, the eyes pop into carrots, three quick hops with the carrots thumping, a hopeful head tilt with a
+# drool drop, then the eyes come back, the drool is slurped up and it settles to idle.
+BEG_AB_S = 2.0
+def sc_beg_combo(t, bg=None):
+    if t >= 1.94: return idle0(bg)
+    on = smooth(0.04, 0.20, t) * (1 - smooth(1.58, 1.80, t))
+    clasp = smooth(0.06, 0.24, t) * (1 - smooth(1.56, 1.80, t))
+    hop = abs(math.sin(math.pi * (t - 0.30) / 0.28)) if 0.30 <= t < 1.14 else 0.0
+    D = -14 * on - 8 * hop
+    lands = [0.58, 0.86, 1.14]
+    land = sum(math.exp(-(t - tl) * 14) * math.cos((t - tl) * 40) for tl in lands if t >= tl) * (1 - smooth(1.30, 1.46, t))
+    R = 8 * win(t, 1.14, 1.62, 0.12)
+    q = math.sin(TAU * 11 * t) * on
+    el = 5 * on + 3 * q + (5 * math.exp(-(t - 1.66) * 8) * math.sin(TAU * 4 * (t - 1.66)) * (1 - smooth(1.78, 1.88, t)) if t >= 1.66 else 0)
+    er = -8 * on - 3 * q
+    # eyes: big -> squash -> carrots pop in and thump on every landing and twice in the tilt -> eyes back
+    ce = (out_back(clamp((t - 0.22) / 0.14), 2.4) if t >= 0.22 else 0) * (1 - in_quad(clamp((t - 1.44) / 0.10)))
+    thump = 1 + 0.24 * sum(tri(t, tb, 0.07) for tb in (0.60, 0.88, 1.16, 1.30, 1.42))
+    if 0.22 <= t < 1.54:
+        ey = carrot_eye(84, 96, ce * thump * 1.1, -8) + carrot_eye(116, 96, ce * thump * 1.1, 8)
+    else:
+        bl = smooth(0.14, 0.21, t) if 0.14 <= t < 0.22 else 0.0
+        if 1.54 <= t < 1.64: bl = 1 - smooth(1.54, 1.64, t)
+        bl = max(bl, tri(t, 1.84, 0.05))
+        ey = eyes('open', big=0.02 < t < 1.70, blink=bl, look=(0, -1.5 * on))
+    mo = mouth_x('open_teeth', 0.6 + 0.15 * math.sin(TAU * 5 * t)) if 0.06 < t < 1.66 else mouth('idle')
+    dr = smooth(1.10, 1.40, t) * (1 - smooth(1.46, 1.56, t))
+    drool = tear(108.5, 124 + 5 * dr, 0.75 * dr, 1.0) if dr > 0.05 else ''
+    brow = on * (1 - smooth(0.14, 0.22, t)) + on * smooth(1.50, 1.60, t)   # pleading brows only around the carrot eyes
+    f = face(ey + sad_brows(brow) + drool, mo, blush=(8 + 2.5 * on, 5 + 1.5 * on, 0.7 + 0.2 * on))
+    rub = 1.6 * math.sin(TAU * 9 * t) * on
+    y_c = 131 + 0.45 * D
+    pl = (72 + (90.5 - 72) * clasp + rub, 128 + (y_c - 128) * clasp)
+    pr = (128 + (109.5 - 128) * clasp - rub, 128 + (y_c - 128) * clasp)
+    pw = paw(*pl, rot=22 * clasp) + paw(*pr, rot=-22 * clasp)
+    front = star(34, 58, 9, pop(t, 0.36, 0.45)) + star(170, 70, 8, pop(t, 0.66, 0.45)) + star(26, 104, 6, pop(t, 0.98, 0.42))
+    return compose(f, D=D, R=R, ear_l=el, ear_r=er, paw=pw, bin_tf=squash_tf(1 + 0.03 * land, 1 - 0.05 * land), front=front, bg=bg)
+
+
+# --- Feast B: "Typewriter" (3.3 s). Three carrots drop into the bin. It grabs one at a time and eats it
+# end to end like corn on the cob, the head snapping back at the end of each ("ding"), faster each time.
+TW_BIN = [(134, -6), (145, 4), (156, 12)]                                  # carrots standing in the bin: x, tilt
+TW = [(0.60, 0.76, 1.16), (1.22, 1.36, 1.68), (1.74, 1.86, 2.12)]          # grab, start eating, done
+TW_CRUMBS = make_crumbs(53, [a + 0.05 * j for _, a, b in TW for j in range(int((b - a) / 0.05))], k=2, spread=110, vy=(-90, -20))
+TW_MX = 106.0
+FEAST_B_S = 3.3
+def _tw_carrot(i, t, D):
+    """Where carrot i is: (tip x, tip y, rotation, eaten, in front of the bin?) or None."""
+    bx, tilt = TW_BIN[i]; g, a, b = TW[i]
+    my = 117 + D
+    if t < 0.16 + 0.04 * i: return None
+    if t < g:
+        p = clamp((t - 0.16 - 0.04 * i) / 0.30)
+        y = -90 + (160 + 90) * in_quad(p)
+        if t >= 0.46: y = 160 + 4 * math.exp(-(t - 0.46) * 12) * math.sin((t - 0.46) * 30)
+        return bx, y, -90 + tilt, 0.0, False
+    if t < a:
+        p = (t - g) / (a - g)
+        x = bx + (TW_MX - bx) * smooth(0.2, 1.0, p); y = 160 + (my - 160) * out_cubic(p)
+        return x, y, (-90 + tilt) * (1 - smooth(0.25, 1.0, p)), 0.0, p > 0.4
+    if t < b:
+        p = (t - a) / (b - a)
+        e = clamp(CARROT_L * (p + 0.03 * math.sin(TAU * 10 * (t - a))), 0, CARROT_L) if p < 0.95 else CARROT_L * p
+        return TW_MX, my, 0.0, e, True
+    return None
+
+def sc_feast_type(t, bg=None):
+    if t >= 3.14: return sc_S(bg=bg)
+    look_up = smooth(0.06, 0.16, t) * (1 - smooth(0.34, 0.44, t))
+    look_bin = smooth(0.38, 0.50, t) * (1 - smooth(0.62, 0.74, t))
+    eating = next((i for i, (g, a, b) in enumerate(TW) if a <= t < b), None)
+    dings = [b for g, a, b in TW]
+    chew_on = win(t, 2.14, 2.54, 0.04)
+    R = sum(-7 * math.exp(-(t - d) * 10) * math.sin(TAU * 3 * (t - d)) for d in dings if t >= d) * (1 - smooth(2.5, 2.7, t))
+    R += (1.2 * math.sin(TAU * 10 * t) if eating is not None else 0) + 4 * look_bin
+    D = (-3 * look_up + (1.0 * math.sin(TAU * 10 * t) if eating is not None else 0) + 3.5 * tri(t, 2.60, 0.08)
+         + 1.5 * math.sin(TAU * 7 * t) * chew_on)
+    done = sum(1.0 if t >= b else ((t - a) / (b - a) if t >= a else 0.0) for g, a, b in TW)
+    gulp = smooth(2.54, 2.64, t)
+    puff = 0.34 * done * (1 - gulp) + 0.07 * math.sin(TAU * 7 * t) * chew_on
+    if t < 0.06: f = face(eyes('open'), mouth('idle'))
+    elif t < 0.38: f = face(eyes('open', big=True, look=(1.5 * look_up, -3 * look_up)), mouth('o'))
+    elif t < 0.60: f = face(eyes('open', big=True, look=(3.2 * look_bin, 2.5 * look_bin)), mouth_x('open_teeth', 0.7))
+    elif t < 2.14:
+        if eating is not None: f = face_puff(eyes('happy'), mouth_x('chew', TAU * 10 * t), puff, blush=(10, 6.5, 0.9))
+        else: f = face_puff(eyes('open', big=True, look=(3, 2)), mouth_x('open_teeth', 0.8), puff, blush=(10, 6.5, 0.9))
+    elif t < 2.54: f = face_puff(eyes('happy'), mouth_x('chew', TAU * 7 * t), puff, blush=(11, 7, 0.9))
+    elif t < 2.66: f = face_puff(eyes('squeeze'), mouth('small'), puff, blush=(11, 7, 0.9))
+    else:
+        k = smooth(2.80, 3.08, t)
+        f = face(eyes('happy'), mouth('o') if t < 2.76 else S_MOUTH, blush=(11 - k, 7 - 0.5 * k, 0.9))
+    el = 5 * look_up + sum(6 * math.exp(-(t - d) * 8) * math.sin(TAU * 5 * (t - d)) for d in dings if t >= d)
+    er = -8 * look_up - 6 * look_bin - sum(7 * math.exp(-(t - d) * 8) * math.sin(TAU * 5 * (t - d) + 0.6) for d in dings if t >= d)
+    if t >= 2.60: el += 6 * math.exp(-(t - 2.60) * 7) * math.sin(TAU * 4 * (t - 2.60)); er -= 7 * math.exp(-(t - 2.60) * 7) * math.sin(TAU * 4 * (t - 2.60))
+    fade = 1 - smooth(2.86, 3.10, t); el *= fade; er *= fade
+    inside = ''; held = ''
+    for i in range(3):
+        c = _tw_carrot(i, t, D)
+        if not c: continue
+        x, y, rot, e, fr = c
+        svg = carrot(x, y, eaten=e, rot=rot, wig=4 * math.sin(TAU * 4 * t + i))
+        if fr: held += svg
+        else: inside += svg
+    # leaves of each finished carrot get flicked back into the bin
+    for g, a, b in TW:
+        lt = (t - b) / 0.36
+        if 0 <= lt <= 1:
+            inside += f'<g transform="translate({TW_MX + 2 + 44 * lt:.2f} {117 + D - 4 - 70 * lt + 150 * lt * lt:.2f}) rotate({-20 + 300 * lt:.1f})">{leaves(0, 0)}</g>'
+    # paws: rest on the rim, reach into the bin for each carrot, hold it while it's eaten
+    lp, rp = (72.0, 128.0), (128.0, 128.0)
+    for i, (g, a, b) in enumerate(TW):
+        if g - 0.06 <= t < b + 0.10:
+            c = _tw_carrot(i, t, D) or (TW_MX, 117 + D, 0.0, CARROT_L, True)
+            x, y, rot, e, _ = c
+            L = CARROT_L - e
+            cr, sr = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+            hl = (x + 0.30 * L * cr + 2, y + 0.30 * L * sr + 9); hr = (x + 0.85 * L * cr + 1, y + 0.85 * L * sr + 8)
+            if rot < -45: hl = (x - 14, 126.0)
+            w = smooth(g - 0.06, g + 0.06, t) * (1 - smooth(b, b + 0.10, t))
+            lp = (lp[0] + (hl[0] - lp[0]) * w * (1 if rot > -45 else 0), lp[1] + (hl[1] - lp[1]) * w * (1 if rot > -45 else 0))
+            rp = (rp[0] + (hr[0] - rp[0]) * w, rp[1] + (hr[1] - rp[1]) * w)
+    pw = held + paw(*lp) + paw(*rp)
+    land = math.exp(-(t - 0.46) * 12) * math.cos((t - 0.46) * 36) * (1 - smooth(0.7, 0.8, t)) if t >= 0.46 else 0
+    front = crumbs(t, TW_CRUMBS, TW_MX - 3, 118 + D, life=0.35)
+    front += ''.join(star(52, 98, 8, pop(t, d, 0.30)) for d in dings[:-1])
+    front += star(166, 64, 9, pop(t, 2.62, 0.40)) + star(36, 74, 7, pop(t, 2.68, 0.38))
+    front += puff_cloud(72, 116, (t - 2.66) / 0.45)
+    return compose(f, D=D, R=R, ear_l=el, ear_r=er, paw=pw, bin_tf=squash_tf(1 + 0.025 * land, 1 - 0.04 * land), front=front, bg=bg, inside=inside)
+
+
+S_FACE = lambda: face(eyes('happy'), S_MOUTH, blush=S_BLUSH)
+
+# --- Full A: "Lounging belly up". Kicks back in the bin like a bathtub: head propped on the rim, paws
+# behind its head, round belly up, feet up on the far rim. Belly rises and falls, toes wiggle, a little burp.
+def _head_pt(px, py, hx, hy, hr):
+    c, s = math.cos(math.radians(hr)), math.sin(math.radians(hr))
+    return (100 + (px - 100) * c - (py - 104) * s + hx - 100, 104 + (px - 100) * s + (py - 104) * c + hy - 104)
+
+def lounge(k, face_svg, breath=0.0, feet=(0.0, 0.0), ears=(0.0, 0.0), bounce=0.0, lean=0.0):
+    hx, hy, hr = 100 + (62 - 100) * k, 104 + (92 - 104) * k + bounce, -16 * k + lean
+    # paws: one drapes over the near rim, the other rests on the belly
+    pk = smooth(0.0, 0.8, k)
+    by_ = 176 + (110 - 176) * k + 0.4 * bounce
+    spots = [((72, 128), (30, 128 + 0.4 * bounce), -30), ((128, 128), (128, by_ - 25 - 1.2 * breath), 15)]
+    paws_front = ''.join(paw(r[0] + (s_[0] - r[0]) * pk, r[1] + (s_[1] - r[1]) * pk, rot * pk) for r, s_, rot in spots)
+    behind = ''
+    head = (f'<g transform="translate({hx - 100:.2f} {hy - 104:.2f}) rotate({hr:.2f} 100 104)">'
+            f'{ear(True, ears[0] - 10 * k)}{ear(False, ears[1] - 4 * k)}{behind}{face_svg}</g>')
+    by = 176 + (110 - 176) * k + 0.4 * bounce
+    belly = (f'<g transform="translate(120 {by:.2f}) rotate(-6) scale({1 + 0.02 * breath:.4f} {1 + 0.05 * breath:.4f})">'
+             f'<ellipse cx="0" cy="0" rx="38" ry="27" fill="{CREAM}" stroke="{INK}" stroke-width="5"/>'
+             f'<path d="M-6 -10 q4 3 8 0" fill="none" stroke="{INK}" stroke-width="2.4" stroke-linecap="round" opacity="0.4"/></g>')
+    fk = out_back(clamp((k - 0.4) / 0.6), 2.0) if k < 1 else 1.0
+    legs = ''
+    if fk > 0.02:
+        legs = f'<g transform="translate(0 {(1 - fk) * 50:.2f})">{hind_leg(146, by - 2, -42 + feet[0])}{hind_leg(152, by + 8, -14 + feet[1])}</g>'
+    return f'{legs}{belly}{head}', paws_front
+
+LOUNGE_S = 3.6
+def sc_lounge_loop(t, bg=None):
+    breath = math.sin(TAU * t / 1.8)
+    feet = (8 * math.sin(TAU * t / 1.2), 8 * math.sin(TAU * t / 1.2 + 1.6))
+    ears = (3 * math.sin(TAU * t / 3.6), 2.5 * math.sin(TAU * t / 3.6 + 1))
+    burp = 1.50 <= t < 1.70
+    f = face(eyes('happy'), mouth_x('burp') if burp else S_MOUTH, blush=(10 + 0.5 * breath, 6.5 + 0.3 * breath, 0.9))
+    body, pf = lounge(1.0, f, breath=breath, feet=feet, ears=ears, lean=1.5 * math.sin(TAU * t / 3.6))
+    mx, my = _head_pt(92, 120, 62, 92, -16)
+    front = puff_cloud(mx - 4, my - 6, (t - 1.52) / 0.7, 0.9) + star(186, 40, 7, pop(t, 1.66, 0.45))
+    return svg_wrap(f'<g clip-path="url(#above)">{body}</g>{BIN}{pf}{front}', bg)
+
+def sc_lounge_settle(t, bg=None):                # 0.8 s: S -> lounging
+    if t >= 0.74: return sc_lounge_loop(0.0, bg)
+    if t < 0.14:
+        return compose(S_FACE(), R=3 * math.sin(math.pi * t / 0.14), bg=bg)
+    k = out_back(clamp((t - 0.14) / 0.42), 1.5)
+    land = math.exp(-(t - 0.50) * 12) * math.cos((t - 0.50) * 30) * (1 - smooth(0.62, 0.72, t)) if t >= 0.50 else 0
+    kk = smooth(0.30, 0.70, t)
+    feet = ((14 * math.exp(-(t - 0.5) * 8) * math.sin(TAU * 4 * (t - 0.5)) * (1 - smooth(0.62, 0.72, t)) if t > 0.5 else 0), 8 * math.sin(1.6) * kk)
+    f = face(eyes('happy'), mouth('o') if t < 0.44 else S_MOUTH, blush=S_BLUSH)
+    body, pf = lounge(k, f, feet=feet, ears=(0.0, 2.5 * math.sin(1) * kk), bounce=-3 * land)
+    return svg_wrap(f'<g transform="{squash_tf(1 + 0.03 * land, 1 - 0.05 * land)}"><g clip-path="url(#above)">{body}</g>{BIN}</g>{pf}'
+                    + star(28, 50, 8, pop(t, 0.40, 0.32)), bg)
+
+def sc_carrot_feast(t, bg=None):              # 4.1 s one-shot: feast (3.3 s), then the settle into lounging (0.8 s)
+    return sc_feast_type(t, bg) if t < FEAST_B_S else sc_lounge_settle(t - FEAST_B_S, bg)
+
 ANIMS = {  # name: (scene, seconds, loops)
     'idle-loop': (sc_idle, 4.0, True), 'sniffing-loop': (sc_sniffing, 2.0, True), 'hungry-loop': (sc_hungry, 2.0, True),
     'full-loop': (sc_full, 3.0, True), 'asleep-loop': (sc_asleep, 4.0, True),
@@ -555,7 +837,12 @@ ANIMS = {  # name: (scene, seconds, loops)
     'shred-munch-loop': (sc_shred_munch, 3.5 + munch_seconds(), True),
     'rummaging-loop': (sc_rummage, RUMMAGE_S, True),
     'fetch-catch': (sc_fetch, FETCH_S, False), 'sad-keep': (sc_sad, SAD_S, False),
+    'beg-carrots': (sc_beg_combo, BEG_AB_S, False),
+    'carrot-feast': (sc_carrot_feast, FEAST_B_S + 0.8, False), 'lounging-loop': (sc_lounge_loop, LOUNGE_S, True),
 }
+
+# One-shots that end on another clip's first frame instead of idle's.
+HANDS_OVER_TO = {'carrot-feast': sc_lounge_loop}
 
 def render(name, outdir):
     fn, dur, loop = ANIMS[name]; n = int(round(dur * FPS))
@@ -595,8 +882,9 @@ if __name__ == '__main__':
                 print(name, 'loop seam max pixel diff:', max(ImageChops.difference(a, b).getextrema(), key=lambda e: e[1])[1])
             else:
                 b = Image.open(io.BytesIO(png(fn(dur - 1 / FPS, CREAM)))).convert('RGB')
-                c = Image.open(io.BytesIO(png(sc_idle(0.0, CREAM)))).convert('RGB')
-                print(name, 'last frame vs idle start, max pixel diff:', max(ImageChops.difference(b, c).getextrema(), key=lambda e: e[1])[1])
+                to = HANDS_OVER_TO.get(name, sc_idle)
+                c = Image.open(io.BytesIO(png(to(0.0, CREAM)))).convert('RGB')
+                print(name, f'last frame vs {to.__name__} start, max pixel diff:', max(ImageChops.difference(b, c).getextrema(), key=lambda e: e[1])[1])
         b = Image.open(io.BytesIO(png(A.frame_svg(3.5 - 1 / FPS, CREAM)))).convert('RGB'); c = Image.open(io.BytesIO(png(sc_full(0.0, CREAM)))).convert('RGB')
         print('shredding last frame vs full-loop start:', max(ImageChops.difference(b, c).getextrema(), key=lambda e: e[1])[1])
     elif mode == 'render':
