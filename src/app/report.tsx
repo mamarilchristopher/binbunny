@@ -107,13 +107,27 @@ export default function Report() {
               disabled={!next}
             />
           )}
-          <SecondaryButton
-            label="Share my numbers"
-            icon={<ShareIcon />}
-            onPress={shareNumbers}
-            disabled={!canShare}
-          />
-          <Text style={[type.caption, styles.center]}>Numbers only. Sharing never includes a photo.</Text>
+          {stats && stats.clearedCount > 0 ? (
+            // Since-install totals as a picture (design B, decision 76).
+            <SecondaryButton
+              label="Make my haul card"
+              icon={<ShareIcon />}
+              onPress={() => router.push('/haul-card')}
+              accessibilityHint="Shows your totals since install as a picture you can share"
+            />
+          ) : (
+            <SecondaryButton
+              label="Share my numbers"
+              icon={<ShareIcon />}
+              onPress={shareNumbers}
+              disabled={!canShare}
+            />
+          )}
+          <Text style={[type.caption, styles.center]}>
+            {stats && stats.clearedCount > 0
+              ? 'Numbers only, plus your picture if you add one.'
+              : 'Numbers only. Sharing never includes a photo.'}
+          </Text>
         </>
       }
     >
