@@ -4,6 +4,8 @@ Made 11 December 2026 from the brand pack's own vector parts. Nine clips: five l
 
 This file replaces the earlier `bin-bunny-shredding-notes.md`.
 
+Added 11 December 2026, at Chris's request: `munch-carrot` and `shred-munch-loop`, drawn by `source/anims.py` from the same parts. The bites play 1.5 times faster than drawn (`BITE_SPEED`); Chris picked that speed from a preview. The carrot's leaves are Ink because the palette has no green. Only `shred-munch-loop` is in the app (`assets/mascot/anim`); its MP4 and the one-shot's files are not stored, as the script renders them.
+
 ## The set
 
 | Clip | Type | Length | Where it plays | Starts on | Ends on |
@@ -17,6 +19,8 @@ This file replaces the earlier `bin-bunny-shredding-notes.md`.
 | `celebrate` | One-shot | 1.6 s | Streak milestone; a suggestion, also fits a finished Pro purchase | Idle | Idle |
 | `asleep-loop` | Loop | 4.0 s | Home after a missed day | Asleep | Asleep |
 | `wake-up` | One-shot | 2.0 s | When the user comes back to a sleeping Bin Bunny | Asleep | Idle |
+| `munch-carrot` | One-shot | 3.0 s | Inside `shred-munch-loop`. Spots a carrot in the bin, dives for it, four quick bites, tosses the leaves back in | Full | Idle |
+| `shred-munch-loop` | Loop | 6.5 s | Cleared, only after iOS confirms the delete: `shredding` then `munch-carrot`, round and round | Idle | Idle |
 
 ## What chains cleanly
 
@@ -27,6 +31,7 @@ These joins were tested by rendering both frames and comparing them. Each pair i
 - `wake-up` → `idle-loop`
 - `celebrate` → `idle-loop`
 - `shredding` → `full-loop`
+- `shredding` → `munch-carrot` → `shredding`, which is how `shred-munch-loop` is made
 
 Other changes have no clip of their own: Idle to Hungry, Idle to Sniffing, anything to Asleep, and `asleep-loop` into `wake-up`. Cross-fade those over about 150 ms.
 
@@ -54,7 +59,7 @@ Every clip uses the same square canvas, so one view can swap between them withou
 
 ## Rules
 
-- `shredding` plays only after iOS confirms the delete, never before.
+- `shredding` and `shred-munch-loop` play only after iOS confirms the delete, never before.
 - If the phone has Reduce Motion switched on, skip the one-shots and show the still pose for the state instead of a loop.
 - A missed day shows `asleep-loop`. Nothing in the set scolds.
 - Loops are for a visible, active screen. Pause them when the app is in the background.

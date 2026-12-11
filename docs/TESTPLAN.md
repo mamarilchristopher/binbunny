@@ -60,7 +60,7 @@ Phones: the iPhone 16 Pro Max that stays on iOS 18, and an iPhone 17 Pro Max on 
 
 1. Welcome: Bin Bunny pops out of the bin and waves once, then breathes in a loop. No box or dark edge shows around the clip.
 2. Scan: Bin Bunny sniffs while the scan runs, then turns hungry when it finishes. The change does not jump.
-3. Cleared: the shred plays once, ends on the Full pose, and the numbers fade in as the face changes.
+3. Cleared: the shred plays, and the numbers fade in as the face changes to Full. Then Bin Bunny finds a carrot in the bin, munches it in four quick bites, and the shred plays again, round and round. No jump at either join.
 4. Settings > Accessibility > Motion > Reduce Motion on: every screen shows a still pose and the shred is skipped.
 5. Lock the phone on the Scan screen for a minute, then come back: the loop is still playing.
 6. Note anything that stutters or plays too fast or slow in `docs/BUILDLOG.md`.

@@ -202,7 +202,7 @@ _rc = __import__('random').Random(23)
 CRUMBS = [dict(t0=tb + 0.02 * k, vx=_rc.uniform(-120, 120), vy=_rc.uniform(-190, -90), vr=_rc.uniform(-500, 500),
                col=_rc.choice([CARROT, CARROT, PEACH]), w=_rc.uniform(4.0, 6.0)) for tb in BITES for k in range(5)]
 
-BITE_SPEED = 1.0                                  # how much faster the four bites play than drawn
+BITE_SPEED = 1.5                                  # how much faster the four bites play than drawn (Chris picked 1.5)
 MUNCH_FROM, MUNCH_TO = 1.40, 2.62                 # the munching part of the drawn timeline
 
 def munch_seconds():
@@ -309,11 +309,15 @@ def sc_munch_drawn(t, bg=None):               # 3.4 s: Full -> spots a carrot ->
               + squash_tf(1 + 0.025 * land, 1 - 0.04 * land + 0.025 * e * math.sin(TAU * 5 * t)))
     return compose(f, D=D, R=R, ear_l=el, ear_r=er, paw=paw_svg, bin_tf=bin_tf, front=front, bg=bg, inside=inside)
 
+def sc_shred_munch(t, bg=None):               # 6.5 s loop for Cleared: shredding, then the carrot, then round again
+    return A.frame_svg(t, bg) if t < 3.5 else sc_munch(t - 3.5, bg)
+
 ANIMS = {  # name: (scene, seconds, loops)
     'idle-loop': (sc_idle, 4.0, True), 'sniffing-loop': (sc_sniffing, 2.0, True), 'hungry-loop': (sc_hungry, 2.0, True),
     'full-loop': (sc_full, 3.0, True), 'asleep-loop': (sc_asleep, 4.0, True),
     'hello': (sc_hello, 2.3, False), 'wake-up': (sc_wake, 2.0, False), 'celebrate': (sc_celebrate, 1.6, False),
-    'munch-carrot': (sc_munch, 3.4, False),
+    'munch-carrot': (sc_munch, munch_seconds(), False),
+    'shred-munch-loop': (sc_shred_munch, 3.5 + munch_seconds(), True),
 }
 
 def render(name, outdir):
