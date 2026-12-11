@@ -72,6 +72,20 @@ Phones: the iPhone 16 Pro Max that stays on iOS 18, and an iPhone 17 Pro Max on 
 6. The back button at the top of the haul goes to Scan. "Watch me rummage" opens Scan with a back button that returns to the haul.
 7. With VoiceOver, each tick reads "Pick (snack name), checkbox" and says whether it is checked.
 
+## Play fetch and the stash
+
+1. On the haul, the Play fetch card opens fetch. The newest photo older than a week shows first, with the next one peeking behind it.
+2. Drag a photo left past about a third of the screen: it flies off, Bin Bunny catches a mini carrot and chomps it, and the counter reads "1 fed". A short drag springs back.
+3. Drag right: Bin Bunny looks sad, then perks up; "1 kept". Feed and Keep buttons do the same.
+4. Undo brings the last photo back from the side it left by, and the counter goes back.
+5. Swipe fast through ten photos: each swipe restarts the clip, nothing stutters or lags behind.
+6. "Feed now" shows one iOS alert for all the queued photos. Allow: they go to Recently Deleted. Don't Allow: nothing is deleted and the queue stays.
+7. Done shows "N fed, N kept" and "Feed N to Bin Bunny": one iOS alert, then Cleared with the fetch score. Beat it next time and Cleared says "New fetch high score!"; the haul card shows "Best: N".
+8. No photo with a face, a favourite, a photo in an album, an edited photo, a Live Photo or a photo from the last 7 days ever shows in fetch.
+9. A kept photo never shows in fetch or any snack again. It is in "Your stash" (haul, bottom). Tick it, "Take 1 out of the stash", and it can show up again.
+10. A photo kept in a snack's review grid is in the stash too.
+11. Edge swipe from the left does not leave fetch (it would drop the queue). Reduce Motion on: still poses, no clip.
+
 ## Mascot clips (any milestone build)
 
 1. Welcome: Bin Bunny pops out of the bin and waves once, then breathes in a loop. No box or dark edge shows around the clip.
