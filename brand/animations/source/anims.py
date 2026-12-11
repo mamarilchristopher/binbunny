@@ -412,6 +412,141 @@ def sc_rummage(t, bg=None):                   # 3.6 s loop
 def sc_shred_munch(t, bg=None):               # 6.5 s loop for Cleared: shredding, then the carrot, then round again
     return A.frame_svg(t, bg) if t < 3.5 else sc_munch(t - 3.5, bg)
 
+# ---------- play fetch (drafted 2026-12-11, preview only) ----------
+# For a one-photo-at-a-time mode: a left swipe tosses a mini carrot, Bin Bunny catches it in its mouth
+# and eats it in two quick chomps, fast enough for the next photo; a right swipe (keep) gets a sad but
+# cute face. Both start and end on idle's first frame, so they can restart on every swipe.
+FETCH_S = 1.0
+CATCH = 0.40                                      # the carrot reaches the mouth
+CHOMPS = [0.52, 0.66]                             # two quick bites
+MINI = 0.85                                       # mini carrot scale
+_rf = __import__('random').Random(31)
+FETCH_CRUMBS = [dict(t0=tb + 0.015 * k, vx=_rf.uniform(-110, 110), vy=_rf.uniform(-170, -80), vr=_rf.uniform(-500, 500),
+                     col=_rf.choice([CARROT, CARROT, PEACH]), w=_rf.uniform(3.5, 5.2)) for tb in CHOMPS for k in range(4)]
+
+def mini_carrot(x, y, rot, eaten=0.0, wig=0.0):
+    """A small carrot, its tip (or bitten end) at (x, y)."""
+    return f'<g transform="translate({x:.2f} {y:.2f}) scale({MINI}) rotate({rot:.1f})">{carrot(0, 0, eaten, wig=wig)}</g>'
+
+HOLD_X, HOLD_Y, HOLD_ROT = 97.0, 119.0, 188.0      # tip in the mouth, the rest sticking out to the left
+
+def fetch_flight(u):
+    """Thrown from low left of the frame in an arc into the mouth; u runs 0..1."""
+    x0, y0, x1, y1, peak = -48.0, 214.0, HOLD_X, HOLD_Y, 108.0
+    x = x0 + (x1 - x0) * u
+    # a parabola through the start, the end and a peak above both
+    a = (y0 - peak) ** 0.5; b = (y1 - peak) ** 0.5; m = a / (a + b)
+    y = peak + (y0 - peak) * ((u - m) / m) ** 2 if u < m else peak + (y1 - peak) * ((u - m) / (1 - m)) ** 2
+    return x, y
+
+def sc_fetch(t, bg=None):                     # 1.0 s one-shot: idle -> tracks the carrot -> catch -> two chomps -> idle
+    fly0 = 0.04
+    u = clamp((t - fly0) / (CATCH - fly0))
+    pu = in_quad(u) * 0.35 + u * 0.65
+    cx, cy = fetch_flight(pu)
+    nx, ny = fetch_flight(min(1.0, pu + 0.01)) if pu < 0.99 else fetch_flight(1.0)
+    px, py = fetch_flight(max(0.0, pu - 0.01))
+    aim = math.degrees(math.atan2(ny - py, nx - px)) + 180          # tip first, leaves trailing
+    # eyes follow the carrot, the head reaches up to meet it, a snap on the catch, a nod on each chomp
+    look_k = smooth(0.0, 0.10, t) * (1 - smooth(CATCH, CATCH + 0.08, t))
+    lx = clamp((cx - 100) / 40, -1, 1) * 3.4 * look_k; ly = clamp((cy - 100) / 50, -1, 1) * 2.6 * look_k
+    D = 3 * tri(t, CATCH + 0.04, 0.05) + sum(2.2 * tri(t, tb + 0.04, 0.07) for tb in CHOMPS)
+    D *= 1 - smooth(0.80, 0.95, t)
+    R = -3 * win(t, 0.06, CATCH + 0.04, 0.12) + 2.0 * math.sin(TAU * 2.2 * (t - CATCH)) * win(t, CATCH, 0.84, 0.1)
+    # face
+    if t < 0.16:
+        f = face(eyes('open', big=t > 0.06, look=(lx, ly)), mouth('idle') if t < 0.08 else mouth('o'))
+    elif t < CATCH:
+        f = face(eyes('open', big=True, look=(lx, ly)), mouth('open', open_=0.55 + 0.45 * smooth(0.16, CATCH - 0.04, t)), blush=(8.5, 5.4, 0.8))
+    elif t < 0.80:
+        puff = sum(tri(t, tb + 0.05, 0.08) for tb in CHOMPS)
+        f = face(eyes('happy'), mouth('small'), blush=(10 + 1.8 * puff, 6.5 + 0.9 * puff, 0.9))
+    else:
+        k = smooth(0.80, 0.94, t)
+        f = face(eyes('open', blink=tri(t, 0.86, 0.05)) if t >= 0.83 else eyes('happy'), mouth('idle'),
+                 blush=(10 - 2 * k, 6.5 - 1.5 * k, 0.9 - 0.2 * k))
+    # ears perk while it flies, flick on the catch and each chomp, settle by the end
+    el = -5 * win(t, 0.06, CATCH, 0.1); er = 7 * win(t, 0.06, CATCH, 0.1)
+    for tb in [CATCH] + CHOMPS:
+        if t >= tb:
+            el += 5 * math.exp(-(t - tb) * 10) * math.sin(TAU * 6 * (t - tb))
+            er += -6 * math.exp(-(t - tb) * 9) * math.sin(TAU * 6 * (t - tb) + 0.6)
+    fade = 1 - smooth(0.82, 0.95, t)
+    el *= fade; er *= fade
+    front = ''
+    if t < CATCH:
+        if t >= fly0:   # spinning through the air, leaves trailing
+            w = smooth(0.75, 1.0, u)
+            spin = 360 * (1 - out_cubic(clamp(u / 0.8)))
+            front += mini_carrot(cx, cy, (aim + spin) * (1 - w) + HOLD_ROT * w, wig=12 * math.sin(TAU * 6 * t))
+    else:   # held in the mouth, sideways, eaten in two bites; the leaves flick off after the second
+        eaten = sum(22.0 for tb in CHOMPS if t >= tb + 0.03)
+        if eaten < CARROT_L - 1:
+            push = sum(2.5 * tri(t, tb, 0.05) for tb in CHOMPS)
+            front += mini_carrot(HOLD_X + push, HOLD_Y + D, HOLD_ROT, eaten, wig=4 * math.sin(TAU * 4 * t))
+        lt = (t - (CHOMPS[-1] + 0.03)) / 0.24
+        if 0 <= lt <= 1:
+            front += f'<g transform="translate({92 - 44 * lt:.2f} {114 - 55 * lt + 95 * lt * lt:.2f}) rotate({190 - 300 * lt:.1f}) scale({MINI})" opacity="{1 - smooth(0.75, 1.0, lt):.2f}">{leaves(0, 0)}</g>'
+    for q in FETCH_CRUMBS:
+        a = t - q['t0']
+        if 0 <= a <= 0.25:
+            x = 98 + q['vx'] * a; y = 120 + D + q['vy'] * a + 0.5 * A.G * a * a
+            front += (f'<rect x="{-q["w"] / 2:.2f}" y="{-q["w"] / 2:.2f}" width="{q["w"]:.2f}" height="{q["w"]:.2f}" rx="1.1" fill="{q["col"]}" '
+                      f'stroke="{INK}" stroke-width="1.8" opacity="{clamp((0.25 - a) / 0.09):.2f}" transform="translate({x:.2f} {y:.2f}) rotate({q["vr"] * a:.1f})"/>')
+    st = (t - CATCH) / 0.32
+    if 0 < st < 1:
+        front += star(160, 72, 8, out_back(st / 0.3, 2.6) if st < 0.3 else (1 if st < 0.6 else 1 - (st - 0.6) / 0.4))
+    # paws hop on the catch
+    hop = -4 * tri(t, CATCH + 0.03, 0.08)
+    pw = paws(dy=(hop, hop))
+    land = math.exp(-(t - CATCH) * 14) * math.cos((t - CATCH) * 40) * (1 - smooth(0.7, 0.88, t)) if t >= CATCH else 0
+    return compose(f, D=D, R=R, ear_l=el, ear_r=er, paw=pw, bin_tf=squash_tf(1 + 0.02 * land, 1 - 0.035 * land), front=front, bg=bg)
+
+SAD_S = 1.6
+
+def sad_brows(k, wob=0.0):
+    """Worried brows, inner ends raised; k fades them in."""
+    if k <= 0.01: return ''
+    lift = 5 * k
+    return (f'<path d="M76 {84 - 0.5 * lift + wob:.2f} Q83 {81 - lift + wob:.2f} 91 {79 - 1.4 * lift + wob:.2f} M109 {79 - 1.4 * lift + wob:.2f} Q117 {81 - lift + wob:.2f} 124 {84 - 0.5 * lift + wob:.2f}" '
+            f'fill="none" stroke="{INK}" stroke-width="3.4" stroke-linecap="round" opacity="{k:.2f}"/>')
+
+def sad_mouth(k, wob=0.0):
+    """Idle mouth turning into a small wobbly frown."""
+    if k < 0.5: return mouth('idle')
+    c = 5 * (k - 0.5) * 2
+    return f'<path d="M100 110 v4 M93 {119 + wob:.2f} q7 {-c:.2f} 14 0" fill="none" stroke="{INK}" stroke-width="3" stroke-linecap="round"/>'
+
+def tear(x, y, s, op):
+    if op <= 0.01 or s <= 0.01: return ''
+    return (f'<path d="M0 -7 C3 -2 5 1 5 3.5 A5 5 0 0 1 -5 3.5 C-5 1 -3 -2 0 -7 Z" fill="{SKY}" stroke="{INK}" stroke-width="2.2" '
+            f'opacity="{op:.2f}" transform="translate({x:.2f} {y:.2f}) scale({s:.3f})"/>')
+
+def sigh(t0, t):
+    a = (t - t0) / 0.5
+    if not 0 <= a <= 1: return ''
+    x = 78 - 26 * a; y = 124 - 22 * a
+    return (f'<g opacity="{(1 - a) * smooth(0, 0.15, a):.2f}" transform="translate({x:.2f} {y:.2f}) scale({0.7 + 0.5 * a:.3f})">'
+            f'<path d="M-9 2 a5 5 0 0 1 4 -8 a6 6 0 0 1 11 1 a4.5 4.5 0 0 1 2 8 z" fill="{WHITE}" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/></g>')
+
+def sc_sad(t, bg=None):                       # 1.6 s one-shot: idle -> watches the photo go -> sad -> sigh -> perks back up to idle
+    k = smooth(0.14, 0.34, t) * (1 - smooth(1.12, 1.36, t))          # how sad
+    look_k = smooth(0.0, 0.12, t) * (1 - smooth(0.22, 0.40, t))     # glances right, where the kept photo went
+    wob = 0.8 * math.sin(TAU * 7 * t) * win(t, 0.36, 1.1, 0.1)       # lip and brow wobble
+    glint = 1 + 0.25 * math.sin(TAU * 3 * t) * k
+    f = face(eyes('open', big=k > 0.15, blink=tri(t, 1.42, 0.06), look=(4 * look_k, 3.2 * k)),
+             sad_brows(k, 0.4 * wob) + sad_mouth(k, wob) + tear(126, 104 + 10 * smooth(0.55, 1.0, t), glint * smooth(0.40, 0.55, t), 1 - smooth(0.92, 1.05, t)),
+             blush=(8 + 2.5 * k, 5 + 1.5 * k, 0.7 + 0.25 * k))
+    # ears droop and spring back with a wobble; the head sinks a little and tilts
+    el = -26 * k + (6 * math.exp(-(t - 1.24) * 7) * math.sin(TAU * 4 * (t - 1.24)) if t >= 1.24 else 0) * (1 - smooth(1.40, 1.55, t))
+    er = 20 * k + (-7 * math.exp(-(t - 1.24) * 7) * math.sin(TAU * 4 * (t - 1.24) + 0.5) if t >= 1.24 else 0) * (1 - smooth(1.40, 1.55, t))
+    D = 3 * k - 4 * tri(t, 1.30, 0.12)
+    R = 5 * k + 2 * look_k
+    sink = 2 * k
+    pw = paws(dx=(2 * k, -2 * k), dy=(sink, sink))
+    front = sigh(0.78, t)
+    return compose(f, D=D, R=R, ear_l=el, ear_r=er, paw=pw, front=front, bg=bg)
+
 ANIMS = {  # name: (scene, seconds, loops)
     'idle-loop': (sc_idle, 4.0, True), 'sniffing-loop': (sc_sniffing, 2.0, True), 'hungry-loop': (sc_hungry, 2.0, True),
     'full-loop': (sc_full, 3.0, True), 'asleep-loop': (sc_asleep, 4.0, True),
@@ -419,6 +554,7 @@ ANIMS = {  # name: (scene, seconds, loops)
     'munch-carrot': (sc_munch, munch_seconds(), False),
     'shred-munch-loop': (sc_shred_munch, 3.5 + munch_seconds(), True),
     'rummaging-loop': (sc_rummage, RUMMAGE_S, True),
+    'fetch-catch': (sc_fetch, FETCH_S, False), 'sad-keep': (sc_sad, SAD_S, False),
 }
 
 def render(name, outdir):

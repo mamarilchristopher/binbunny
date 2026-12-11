@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
+import { BackButton } from '@/components/BackButton';
 import { PrimaryButton, SecondaryButton, TextButton } from '@/components/Button';
 import { SearchIcon, ShareIcon } from '@/components/icons';
 import { InfoBanner } from '@/components/InfoBanner';
@@ -17,6 +18,7 @@ import { useScanState } from '@/features/scan/useScanState';
 import { useWordCounts } from '@/features/search/useWordCounts';
 import { allWords, type Word } from '@/features/search/words';
 import { packQueue, useSession, type Session } from '@/features/session/session';
+import { usePicks } from '@/features/session/usePicks';
 import { useStats } from '@/features/session/useStats';
 import { formatBytes, formatCount } from '@/lib/format';
 import { canvas } from '@/theme/extras';
@@ -58,6 +60,7 @@ export default function Report() {
   const stats = useStats();
   const since = sinceInstall(stats);
   const next = packQueue(packs, undefined, session.skipped)[0];
+  const picks = usePicks(packs);
   const words = useMemo(() => allWords(), []);
   const { counts } = useWordCounts(words);
   const topWords = words
@@ -85,11 +88,19 @@ export default function Report() {
       scroll
       footer={
         <>
-          <PrimaryButton
-            label={session.clearedCount > 0 ? 'Keep munching' : 'Start munching'}
-            onPress={() => next && openPack(next)}
-            disabled={!next}
-          />
+          {picks.count > 0 ? (
+            <PrimaryButton
+              label={picks.label}
+              onPress={picks.open}
+              accessibilityHint="Opens your picked snacks together for review"
+            />
+          ) : (
+            <PrimaryButton
+              label={session.clearedCount > 0 ? 'Keep munching' : 'Start munching'}
+              onPress={() => next && openPack(next)}
+              disabled={!next}
+            />
+          )}
           <SecondaryButton
             label="Share my numbers"
             icon={<ShareIcon />}
@@ -100,6 +111,7 @@ export default function Report() {
         </>
       }
     >
+      <BackButton fallback="/scan" />
       <SpeechBubble
         state={totalCount > 0 ? 'hungry' : 'idle'}
         text={
@@ -176,12 +188,20 @@ export default function Report() {
 
       {biggest.length > 0 ? (
         <>
-          <Text style={[type.sectionLabel, styles.section]}>
-            {biggest.length === 5 ? 'Five biggest snacks' : 'Snacks'}
-          </Text>
+          <View style={[styles.sectionRow, styles.section]}>
+            <Text style={type.sectionLabel}>{biggest.length === 5 ? 'Five biggest snacks' : 'Snacks'}</Text>
+            <TextButton label={picks.allPicked ? 'Unselect all' : 'Select all'} onPress={picks.toggleAll} />
+          </View>
+          <Text style={type.secondary}>Tap a snack to open it, or tick a few to munch them together.</Text>
           <View style={styles.list}>
             {biggest.map((pack) => (
-              <PackRow key={pack.id} pack={pack} onPress={openPack} />
+              <PackRow
+                key={pack.id}
+                pack={pack}
+                onPress={openPack}
+                picked={picks.isPicked(pack.id)}
+                onPick={() => picks.toggle(pack.id)}
+              />
             ))}
           </View>
         </>
@@ -192,7 +212,13 @@ export default function Report() {
           <Text style={[type.sectionLabel, styles.section]}>Everything else I dug up</Text>
           <View style={styles.list}>
             {rest.map((pack) => (
-              <PackRow key={pack.id} pack={pack} onPress={openPack} />
+              <PackRow
+                key={pack.id}
+                pack={pack}
+                onPress={openPack}
+                picked={picks.isPicked(pack.id)}
+                onPick={() => picks.toggle(pack.id)}
+              />
             ))}
           </View>
         </>
@@ -229,6 +255,7 @@ const styles = StyleSheet.create({
   },
   progressBig: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 30, color: colors.ink },
   list: { gap: 8 },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   searchField: {
     flexDirection: 'row',
     alignItems: 'center',

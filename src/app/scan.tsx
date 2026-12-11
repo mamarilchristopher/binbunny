@@ -1,24 +1,33 @@
-import { router } from 'expo-router';
+import { router, useCanGoBack } from 'expo-router';
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BackButton } from '@/components/BackButton';
 import { BinBunny } from '@/components/BinBunny';
-import { PrimaryButton } from '@/components/Button';
+import { PrimaryButton, TextButton } from '@/components/Button';
+import { ChevronRightIcon } from '@/components/icons';
 import { InfoBanner } from '@/components/InfoBanner';
 import { MissingModule } from '@/components/MissingModule';
+import { PickCircle } from '@/components/PickCircle';
 import { Screen } from '@/components/Screen';
 import { type } from '@/components/typography';
 import { packInfo } from '@/features/packs/catalog';
 import { usePacks } from '@/features/packs/usePacks';
-import { photosModule } from '@/features/photos/photos';
+import { photosModule, type Pack } from '@/features/photos/photos';
 import { useScanState } from '@/features/scan/useScanState';
-import { formatCount } from '@/lib/format';
+import { usePicks } from '@/features/session/usePicks';
+import { formatCount, photos } from '@/lib/format';
 import { border, colors, fonts, radius } from '@/theme/theme';
 
-/** Scan: live counters while Bin Bunny looks through the library. Safe to leave and return. */
+/**
+ * Scan: live counters while Bin Bunny looks through the library. Safe to leave and return.
+ * Each snack opens with a tap, or can be ticked (or Select all) to review the picks together.
+ */
 export default function Scan() {
   const scan = useScanState();
   const { packs, totalCount } = usePacks();
+  const picks = usePicks(packs);
+  const canGoBack = useCanGoBack();
   const limited = photosModule?.getAccess() === 'limited';
 
   useEffect(() => {
@@ -31,18 +40,30 @@ export default function Scan() {
 
   const progress = scan.total > 0 ? Math.min(1, scan.scanned / scan.total) : 0;
   const headline = scan.done ? 'Done rummaging' : 'Rummaging through your photos';
+  const haulLabel = scan.done ? 'See the haul' : 'See what I dug up';
+  const seeHaul = () => router.replace('/report');
+  const openPack = (pack: Pack) => router.push({ pathname: '/pack/[id]', params: { id: pack.id } });
 
   return (
     <Screen
       scroll
       footer={
-        <PrimaryButton
-          label={scan.done ? 'See the haul' : 'See what I dug up'}
-          onPress={() => router.replace('/report')}
-          disabled={totalCount === 0 && !scan.done}
-        />
+        picks.count > 0 ? (
+          <>
+            <PrimaryButton
+              label={picks.label}
+              onPress={picks.open}
+              accessibilityHint="Opens your picked snacks together for review"
+            />
+            <TextButton label={haulLabel} onPress={seeHaul} />
+          </>
+        ) : (
+          <PrimaryButton label={haulLabel} onPress={seeHaul} disabled={totalCount === 0 && !scan.done} />
+        )
       }
     >
+      {/* Reached from the haul with "Watch me rummage"; the first scan has nothing behind it. */}
+      {canGoBack ? <BackButton /> : null}
       <View style={styles.mascot}>
         <BinBunny state={scan.done ? 'hungry' : 'rummaging'} size={160} />
       </View>
@@ -63,18 +84,39 @@ export default function Scan() {
         <InfoBanner>Bin Bunny can only see the photos you picked. You can change this in Settings.</InfoBanner>
       ) : null}
 
-      <Text style={[type.sectionLabel, styles.section]}>Snacks so far</Text>
+      <View style={styles.sectionRow}>
+        <Text style={type.sectionLabel}>Snacks so far</Text>
+        {picks.canPick ? (
+          <TextButton label={picks.allPicked ? 'Unselect all' : 'Select all'} onPress={picks.toggleAll} />
+        ) : null}
+      </View>
       {packs.length === 0 ? (
         <Text style={type.secondary}>Nothing yet. Screenshots show up first.</Text>
       ) : (
-        <View style={styles.list}>
-          {packs.map((pack) => (
-            <View key={pack.id} style={styles.packRow}>
-              <Text style={type.rowTitle}>{packInfo(pack.id).name}</Text>
-              <Text style={type.number}>{formatCount(pack.count)}</Text>
-            </View>
-          ))}
-        </View>
+        <>
+          <Text style={type.secondary}>Tap a snack to open it, or tick a few to munch them together.</Text>
+          <View style={styles.list}>
+            {packs.map((pack) => {
+              const name = packInfo(pack.id).name;
+              return (
+                <View key={pack.id} style={styles.packRow}>
+                  <PickCircle name={name} picked={picks.isPicked(pack.id)} onToggle={() => picks.toggle(pack.id)} />
+                  <Pressable
+                    onPress={() => openPack(pack)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${name}, ${photos(pack.count)}`}
+                    accessibilityHint="Opens the snack to review it"
+                    style={({ pressed }) => [styles.packOpen, pressed && styles.pressed]}
+                  >
+                    <Text style={[type.rowTitle, styles.packName]}>{name}</Text>
+                    <Text style={type.number}>{formatCount(pack.count)}</Text>
+                    <ChevronRightIcon size={18} />
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+        </>
       )}
       <Text style={[type.caption, styles.center, styles.note]}>
         You can leave. I’ll pick up where I stopped.
@@ -95,18 +137,34 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fill: { height: '100%', backgroundColor: colors.carrot },
-  section: { marginTop: 8 },
+  sectionRow: {
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 44,
+  },
   list: { gap: 6 },
   packRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 12,
     backgroundColor: colors.paper,
     borderWidth: border.width,
     borderColor: colors.sandLine,
     borderRadius: radius.row,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    paddingLeft: 12,
   },
+  // The whole row past the tick opens the snack; 48 pt tall for an easy tap.
+  packOpen: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 48,
+    paddingRight: 12,
+  },
+  packName: { flex: 1 },
+  pressed: { opacity: 0.6 },
   note: { marginTop: 8, fontFamily: fonts.body },
 });

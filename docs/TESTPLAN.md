@@ -56,6 +56,22 @@ Phones: the iPhone 16 Pro Max that stays on iOS 18, and an iPhone 17 Pro Max on 
 5. Tap "Share my numbers". The message has numbers only, with the since-install line once something was cleared.
 6. Close Bin Bunny fully and open it: the session numbers and skips start fresh; the since-install numbers stay.
 
+## Typing a word
+
+1. Search "birds": a Bird chip shows with a count. "beaches" finds Beach. "ocean" finds one chip, Ocean, covering the sea and beach labels this phone has.
+2. Type "bir" slowly: Bird shows as a suggestion before the word is finished.
+3. Search a word with no label, like "purple": the "I don't know that word yet" line shows.
+
+## Picking snacks
+
+1. On Scan, tap a snack row: its review grid opens. Back returns to Scan.
+2. On Scan, tick two snacks. The button reads "Munch 2 picked snacks". Tap it: "Your picks" shows both snacks' photos in one grid, under each snack's name, all selected.
+3. Keep a photo, then Feed. iOS asks to confirm once. Cleared shows the total; the kept photo is still in the library and nothing else from those snacks is.
+4. On the haul, tap "Select all": every snack is ticked and the label reads "Unselect all". "Munch N picked snacks" opens them all in one grid. Tap "Unselect all": the button goes back to "Start munching" or "Keep munching".
+5. Tick one snack only: the button opens that snack's own grid, with Skip.
+6. The back button at the top of the haul goes to Scan. "Watch me rummage" opens Scan with a back button that returns to the haul.
+7. With VoiceOver, each tick reads "Pick (snack name), checkbox" and says whether it is checked.
+
 ## Mascot clips (any milestone build)
 
 1. Welcome: Bin Bunny pops out of the bin and waves once, then breathes in a loop. No box or dark edge shows around the clip.

@@ -159,7 +159,13 @@ export function labelWord(label: string): Word {
 
 /** The word behind an id from a route, or null when it is unknown. */
 export function wordById(id: string, now = new Date()): Word | null {
-  if (id.startsWith('label:')) return labelWord(id.slice('label:'.length));
+  if (id.startsWith('label:')) {
+    // label:<one label>, or label:<label,label,…>|<the word as typed>
+    const [list, typedName] = id.slice('label:'.length).split('|');
+    const labels = list.split(',').filter(Boolean);
+    if (labels.length === 1 && !typedName) return labelWord(labels[0]);
+    return { id, name: typedName || labels.map(labelName).join(', '), query: { ...DEFAULTS, labels }, alsoMatches: [] };
+  }
   return allWords(now).find((candidate) => candidate.id === id) ?? null;
 }
 
@@ -167,9 +173,65 @@ function normalise(text: string): string {
   return text.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+const IRREGULAR: Record<string, string> = {
+  children: 'child', people: 'person', men: 'man', women: 'woman', mice: 'mouse', geese: 'goose',
+  teeth: 'tooth', feet: 'foot', leaves: 'leaf', knives: 'knife', wolves: 'wolf', shelves: 'shelf',
+};
+
+/** The typed word and its likely singular forms: birds → bird, beaches → beach, puppies → puppy. */
+export function singulars(word: string): string[] {
+  const forms = [word];
+  if (IRREGULAR[word]) forms.push(IRREGULAR[word]);
+  if (word.endsWith('ies') && word.length > 4) forms.push(`${word.slice(0, -3)}y`);
+  if (word.endsWith('es') && word.length > 3) forms.push(word.slice(0, -2));
+  if (word.endsWith('s') && !word.endsWith('ss') && word.length > 2) forms.push(word.slice(0, -1));
+  return forms;
+}
+
 /**
- * What a typed search finds: words whose name or other meanings start with it, then a
- * classifier label with the same name, if this phone has one. Nothing leaves the phone.
+ * Everyday words that the classifier names another way. Only names this phone's label list has
+ * are used, so a name iOS doesn't know is simply left out.
+ */
+const CLOSE_WORDS: Record<string, string[]> = {
+  ocean: ['ocean', 'sea', 'beach', 'shore', 'waterways'],
+  sea: ['sea', 'ocean', 'beach', 'shore', 'waterways'],
+  shore: ['shore', 'beach', 'sea', 'ocean'],
+  coast: ['shore', 'beach', 'sea', 'ocean'],
+  kid: ['child', 'baby'],
+  child: ['child', 'baby'],
+  puppy: ['dog', 'puppy'],
+  kitty: ['cat', 'kitten', 'adult_cat'],
+  cat: ['cat', 'kitten', 'adult_cat'],
+  sunset: ['sunset_sunrise'],
+  sunrise: ['sunset_sunrise'],
+  mountain: ['mountain', 'hill'],
+  hill: ['hill', 'mountain'],
+  tree: ['tree', 'forest'],
+  forest: ['forest', 'tree'],
+  party: ['party', 'celebration', 'birthday_cake', 'balloon'],
+  birthday: ['birthday_cake', 'party', 'balloon', 'celebration'],
+  wedding: ['wedding', 'wedding_dress', 'bride'],
+  bike: ['bicycle', 'motorcycle'],
+  phone: ['cellphone', 'phone', 'smartphone'],
+  laptop: ['laptop', 'computer', 'screen'],
+  screen: ['screen', 'monitor', 'computer'],
+};
+
+/** How many classifier names to suggest while someone types. */
+const LABEL_SUGGESTIONS = 6;
+
+/** A search for what someone typed, across the classifier labels that fit it. */
+function typedWord(typed: string, labels: string[]): Word {
+  const name = typed.charAt(0).toUpperCase() + typed.slice(1);
+  return { id: `label:${labels.join(',')}|${name}`, name, query: { ...DEFAULTS, labels }, alsoMatches: [] };
+}
+
+/**
+ * What a typed search finds, all on the phone:
+ * 1. words from the list whose name or other meanings start with it;
+ * 2. the typed word as classifier labels, with plurals and close words (beaches → beach,
+ *    ocean → sea, beach), when this phone's label list has them;
+ * 3. other classifier names that start with it, as suggestions while typing (bir → bird).
  */
 export function matchWords(text: string, supportedLabels: ReadonlySet<string>, now = new Date()): Word[] {
   const typed = normalise(text);
@@ -181,10 +243,26 @@ export function matchWords(text: string, supportedLabels: ReadonlySet<string>, n
       results.push(candidate);
     }
   }
+  const covered = new Set(results.flatMap((candidate) => candidate.query.labels ?? []));
+
   const asLabel = typed.replace(/ /g, '_');
-  const singular = asLabel.endsWith('s') ? asLabel.slice(0, -1) : asLabel;
-  const label = [asLabel, singular].find((candidate) => supportedLabels.has(candidate));
-  const alreadyCovered = results.some((candidate) => candidate.query.labels?.includes(label ?? ''));
-  if (label && !alreadyCovered) results.push(labelWord(label));
+  const forms = singulars(asLabel);
+  const wanted = [...forms, ...forms.flatMap((form) => CLOSE_WORDS[form] ?? [])];
+  const labels = [...new Set(wanted)].filter((label) => supportedLabels.has(label) && !covered.has(label));
+  if (labels.length > 0) {
+    results.push(labels.length === 1 && labels[0] === forms.find((form) => supportedLabels.has(form))
+      ? labelWord(labels[0])
+      : typedWord(typed, labels));
+    labels.forEach((label) => covered.add(label));
+  }
+
+  if (asLabel.length >= 3) {
+    const startsWith = (label: string) => label.startsWith(asLabel) || label.split('_').some((part) => part.startsWith(asLabel));
+    const suggestions = [...supportedLabels]
+      .filter((label) => !covered.has(label) && startsWith(label))
+      .sort((a, b) => a.length - b.length || a.localeCompare(b))
+      .slice(0, LABEL_SUGGESTIONS);
+    suggestions.forEach((label) => results.push(labelWord(label)));
+  }
   return results;
 }

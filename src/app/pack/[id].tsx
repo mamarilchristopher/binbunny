@@ -1,10 +1,11 @@
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { BackButton } from '@/components/BackButton';
 import { PrimaryButton, TextButton } from '@/components/Button';
-import { ChevronLeftIcon, ShieldIcon } from '@/components/icons';
+import { ShieldIcon } from '@/components/icons';
 import { InfoBanner } from '@/components/InfoBanner';
 import { MissingModule } from '@/components/MissingModule';
 import { PhotoTile } from '@/components/PhotoTile';
@@ -13,9 +14,9 @@ import { type } from '@/components/typography';
 import { logFromApp } from '@/features/debug/logStore';
 import { packInfo } from '@/features/packs/catalog';
 import { photosModule, type Asset, type TrashStatus } from '@/features/photos/photos';
-import { clearedBytes, packQueue, recordClear, skipPack } from '@/features/session/session';
+import { clearedBytes, packQueue, recordClear, skipPack, unpick } from '@/features/session/session';
 import { formatBytes, formatCount, photos } from '@/lib/format';
-import { border, colors, radius, spacing } from '@/theme/theme';
+import { spacing } from '@/theme/theme';
 
 const PAGE = 300;
 const GAP = 6;
@@ -112,6 +113,8 @@ export default function ReviewPack() {
       logFromApp('info', `Feed ${ids.length}: ${result.status}, ${result.count} deleted`);
       if (result.status === 'deleted') {
         recordClear(result.count, clearedBytes(bytes, ids.length, result.count));
+        // A picked snack leaves the picks once it is cleared.
+        unpick(packId);
         router.replace({
           pathname: '/cleared',
           params: {
@@ -171,14 +174,7 @@ export default function ReviewPack() {
       }
     >
       <View style={styles.header}>
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          style={styles.back}
-        >
-          <ChevronLeftIcon />
-        </Pressable>
+        <BackButton fallback="/report" />
         <Text style={[type.heading, styles.title]} numberOfLines={2}>
           {info.name}
         </Text>
@@ -219,16 +215,6 @@ export default function ReviewPack() {
 const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  back: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.row,
-    backgroundColor: colors.paper,
-    borderWidth: border.width,
-    borderColor: border.color,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   title: { flex: 1 },
   grid: { flex: 1, marginHorizontal: -GAP / 2 },
   gridContent: { paddingBottom: spacing.md },
