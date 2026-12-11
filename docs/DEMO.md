@@ -13,10 +13,15 @@ Real, the same code as the iPhone app:
 - Every screen, button, text and layout in `src/app` and `src/components`
 - Pack names, the order of packs, the report maths, keep and Select all, the review grid
 - Brand colours, fonts, the mascot poses and its animated clips
+- Word search: the word list, the search screen, typing a word, and the rules each word uses
 
 Stand-ins, web build only:
 
-- The photo library is 90 drawn sample images in `assets/demo`. None comes from a real photo library.
+- The photo library is 121 drawn sample images in `assets/demo`. None comes from a real photo library.
+  90 sit in junk packs; 31 (`other-NN`) are only found by word search.
+- Each sample's labels and word flags are written by the drawing script, as the phone's scan would
+  plausibly find them, not recognised from the image. Every ninth sample is dated today in an
+  earlier year, so today's date has photos.
 - The scan is a nine-second timer. Recognition, safety rails and age filters do not run.
 - The iOS photo-access prompt, the delete confirmation, the share sheet and Settings are
   look-alikes drawn by the demo, each with a note under it.
@@ -49,7 +54,8 @@ That runs `npx expo export --platform web`, makes every path relative, and write
 `dist-demo/index.html` (the app in a phone frame on wide screens, full screen on phones).
 Then publish the whole `dist-demo/` folder again to the same claude.ai page.
 
-To redraw the sample images (only needed if the packs change):
+To redraw the sample images (only needed if the packs or words change; the first 90 images
+come out the same every time):
 
 ```
 python3 scripts/demo/make_sample_photos.py
