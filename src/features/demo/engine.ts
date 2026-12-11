@@ -1,0 +1,298 @@
+import type {
+  Access,
+  Asset,
+  BinBunnyPhotosModuleEvents,
+  Decision,
+  LibrarySummary,
+  Pack,
+  ScanState,
+  TrashResult,
+} from '@modules/bin-bunny-photos';
+import type { EventSubscription } from 'expo';
+import type { ImageRequireSource } from 'react-native';
+
+import type { PhotosApi } from '@/features/photos/api';
+
+import { showDialog } from './dialog';
+import { SAMPLES } from './samples';
+
+/**
+ * Browser-demo stand-in for the Swift photo module (docs/DEMO.md). Same functions and events,
+ * but the "library" is the drawn sample photos in assets/demo, the scan is a timer, and
+ * deleting only hides photos in this page. Nothing here runs in the iPhone app.
+ */
+
+const DAY = 86_400_000;
+const LIBRARY_PHOTOS = 1_240;
+const LIBRARY_SCREENSHOTS = 310;
+const LIMITED_PHOTOS = 140;
+const LIMITED_SCREENSHOTS = 36;
+const SCAN_MS = 9_000;
+const TICK_MS = 150;
+
+/** Minimum age per pack, as in PackRules.swift, so sample dates pass the same filters. */
+const MIN_AGE_DAYS: Record<string, number> = {
+  shopping_screenshots: 30,
+  chat_screenshots: 30,
+  receipts: 182,
+  tickets: 182,
+  codes: 30,
+  menus: 0,
+  documents: 182,
+  signs: 0,
+  blurry: 0,
+  old_screenshots: 30,
+};
+
+type DemoAsset = Asset & {
+  pack: string;
+  screenshot: boolean;
+  image: ImageRequireSource;
+  /** Where in the scan Bin Bunny reaches this photo, from 0 to 1. */
+  reachedAt: number;
+  /** Part of the "photos I picked" set when access is limited. */
+  picked: boolean;
+};
+
+type Listener = (event: never) => void;
+
+/** Small fixed-seed random numbers, so every visit sees the same demo library. */
+function seededRandom(seed: number) {
+  let state = seed >>> 0;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+function buildLibrary(now: number): DemoAsset[] {
+  const random = seededRandom(20261211);
+  return SAMPLES.map((sample, index) => {
+    const minAge = MIN_AGE_DAYS[sample.pack] ?? 0;
+    const ageDays = minAge + 3 + Math.floor(random() * 420);
+    const bytes = sample.screenshot
+      ? 180_000 + Math.floor(random() * 820_000)
+      : 1_400_000 + Math.floor(random() * 2_900_000);
+    return {
+      id: `demo-${String(index + 1).padStart(3, '0')}`,
+      createdAt: now - ageDays * DAY - Math.floor(random() * DAY),
+      width: sample.width,
+      height: sample.height,
+      bytes,
+      pack: sample.pack,
+      screenshot: sample.screenshot,
+      image: sample.image,
+      reachedAt: 0.04 + random() * 0.92,
+      picked: index % 3 === 0,
+    };
+  });
+}
+
+export class DemoPhotos implements PhotosApi {
+  private library: DemoAsset[] = buildLibrary(Date.now());
+  private access: Access = 'notDetermined';
+  private scanned = 0;
+  private total = 0;
+  private running = false;
+  private metadataDone = false;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private ticks = 0;
+  private trashed = new Set<string>();
+  private decisions = new Map<string, Decision>();
+  private listeners = new Map<string, Set<Listener>>();
+
+  constructor(private readonly usageText: string) {}
+
+  imageFor(assetId: string): ImageRequireSource | undefined {
+    return this.library.find((asset) => asset.id === assetId)?.image;
+  }
+
+  /** Used by the demo's stand-in for iOS Settings. */
+  setAccess(access: Access) {
+    if (access === this.access) return;
+    this.pauseScan();
+    this.access = access;
+    this.scanned = 0;
+    this.total = 0;
+    this.metadataDone = false;
+    this.emit('onPacksChanged', {});
+  }
+
+  // ---- events ----
+
+  addListener<E extends keyof BinBunnyPhotosModuleEvents>(
+    eventName: E,
+    listener: BinBunnyPhotosModuleEvents[E],
+  ): EventSubscription {
+    const set = this.listeners.get(eventName) ?? new Set<Listener>();
+    set.add(listener as Listener);
+    this.listeners.set(eventName, set);
+    return { remove: () => set.delete(listener as Listener) };
+  }
+
+  private emit<E extends keyof BinBunnyPhotosModuleEvents>(
+    eventName: E,
+    event: Parameters<BinBunnyPhotosModuleEvents[E]>[0],
+  ) {
+    this.listeners.get(eventName)?.forEach((listener) => (listener as (value: typeof event) => void)(event));
+  }
+
+  // ---- access ----
+
+  getAccess(): Access {
+    return this.access;
+  }
+
+  async requestAccess(): Promise<Access> {
+    // Like iOS: the system prompt appears once. After that the answer stays until Settings.
+    if (this.access !== 'notDetermined') return this.access;
+    const choice = await showDialog({
+      title: '“Bin Bunny” Would Like Full Access to Your Photo Library',
+      message: this.usageText,
+      buttons: [
+        { id: 'limited', label: 'Limit Access…' },
+        { id: 'full', label: 'Allow Full Access' },
+        { id: 'denied', label: 'Don’t Allow', style: 'cancel' },
+      ],
+      note: 'iOS shows this prompt in the real app.',
+    });
+    this.access = choice === 'full' || choice === 'limited' ? choice : 'denied';
+    return this.access;
+  }
+
+  // ---- library ----
+
+  private visible(): DemoAsset[] {
+    if (this.access !== 'full' && this.access !== 'limited') return [];
+    return this.library.filter(
+      (asset) => !this.trashed.has(asset.id) && (this.access === 'full' || asset.picked),
+    );
+  }
+
+  async getLibrarySummary(): Promise<LibrarySummary> {
+    const limited = this.access === 'limited';
+    return {
+      photos: (limited ? LIMITED_PHOTOS : LIBRARY_PHOTOS) - this.trashed.size,
+      screenshots: limited ? LIMITED_SCREENSHOTS : LIBRARY_SCREENSHOTS,
+    };
+  }
+
+  async listAssets(offset: number, limit: number): Promise<Asset[]> {
+    return this.visible()
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(offset, offset + limit)
+      .map(toAsset);
+  }
+
+  // ---- scan ----
+
+  startScan(): void {
+    if (this.running || this.access === 'denied' || this.access === 'notDetermined') return;
+    this.total = this.access === 'limited' ? LIMITED_PHOTOS : LIBRARY_PHOTOS;
+    if (this.scanned >= this.total) return;
+    this.running = true;
+    this.emit('onScanProgress', { scanned: this.scanned, total: this.total });
+    // The metadata pass: screenshots show up first, before recognition reaches them.
+    setTimeout(() => {
+      this.metadataDone = true;
+      this.emit('onPacksChanged', {});
+    }, 600);
+    const step = Math.ceil(this.total / (SCAN_MS / TICK_MS));
+    this.timer = setInterval(() => {
+      this.scanned = Math.min(this.total, this.scanned + step);
+      this.ticks += 1;
+      this.emit('onScanProgress', { scanned: this.scanned, total: this.total });
+      if (this.ticks % 4 === 0) this.emit('onPacksChanged', {});
+      if (this.scanned >= this.total) {
+        this.pauseScan();
+        this.emit('onPacksChanged', {});
+      }
+    }, TICK_MS);
+  }
+
+  pauseScan(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    this.running = false;
+  }
+
+  getScanState(): ScanState {
+    return { scanned: this.scanned, total: this.total, running: this.running };
+  }
+
+  // ---- packs ----
+
+  /** One pack per photo, like the real engine. Screenshots sit in Old screenshots until recognised. */
+  private packOf(asset: DemoAsset): string | null {
+    if (this.decisions.has(asset.id)) return null;
+    const progress = this.total > 0 ? this.scanned / this.total : 0;
+    if (progress >= asset.reachedAt) return asset.pack;
+    if (this.metadataDone && asset.screenshot) return 'old_screenshots';
+    return null;
+  }
+
+  private packMembers(packId: string): DemoAsset[] {
+    return this.visible()
+      .filter((asset) => this.packOf(asset) === packId)
+      .sort((a, b) => b.createdAt - a.createdAt);
+  }
+
+  async getPacks(): Promise<Pack[]> {
+    const ids = new Set(
+      this.visible()
+        .map((asset) => this.packOf(asset))
+        .filter((id): id is string => id !== null),
+    );
+    return [...ids].map((id) => {
+      const members = this.packMembers(id);
+      return {
+        id,
+        count: members.length,
+        bytes: members.reduce((sum, asset) => sum + asset.bytes, 0),
+        sampleIds: members.slice(0, 4).map((asset) => asset.id),
+      };
+    });
+  }
+
+  async getPackAssets(packId: string, offset: number, limit: number): Promise<Asset[]> {
+    return this.packMembers(packId).slice(offset, offset + limit).map(toAsset);
+  }
+
+  async setDecision(assetId: string, decision: Decision | null): Promise<void> {
+    if (decision) this.decisions.set(assetId, decision);
+    else this.decisions.delete(assetId);
+    this.emit('onPacksChanged', {});
+  }
+
+  // ---- delete ----
+
+  async trashAssets(assetIds: string[]): Promise<TrashResult> {
+    const allowed = assetIds.filter(
+      (id) => this.library.some((asset) => asset.id === id) && !this.trashed.has(id) && !this.decisions.has(id),
+    );
+    if (allowed.length === 0) return { status: 'failed', count: 0 };
+    const choice = await showDialog({
+      title:
+        allowed.length === 1
+          ? 'Allow “Bin Bunny” to delete this photo?'
+          : `Allow “Bin Bunny” to delete ${allowed.length} photos?`,
+      buttons: [
+        { id: 'cancel', label: 'Don’t Allow', style: 'cancel' },
+        { id: 'delete', label: 'Delete', style: 'destructive' },
+      ],
+      note: 'iOS asks this in the real app. In this demo nothing is deleted.',
+    });
+    if (choice !== 'delete') return { status: 'cancelled', count: 0 };
+    allowed.forEach((id) => this.trashed.add(id));
+    this.emit('onPacksChanged', {});
+    return { status: 'deleted', count: allowed.length };
+  }
+
+  async getSupportedLabels(): Promise<string[]> {
+    return [];
+  }
+}
+
+function toAsset({ id, createdAt, width, height, bytes }: DemoAsset): Asset {
+  return { id, createdAt, width, height, bytes };
+}
