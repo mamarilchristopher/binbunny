@@ -16,7 +16,7 @@ import { border, colors, radius } from '@/theme/theme';
 const PROMISES = [
   { icon: <LockIcon />, title: 'Stays on your phone', text: 'Photos are never uploaded. No account.' },
   { icon: <CheckCircleIcon />, title: 'You confirm every delete', text: 'Nothing goes without your tap.' },
-  { icon: <ClockIcon />, title: '30 days to change your mind', text: 'Shredded photos wait in Recently Deleted.' },
+  { icon: <ClockIcon />, title: '30 days to change your mind', text: 'Munched photos wait in Recently Deleted.' },
 ];
 
 /** Screen 1, Welcome: Bin Bunny and its three promises, then the iOS photo-access request. */
@@ -48,7 +48,7 @@ export default function Welcome() {
         <>
           <PrimaryButton label="Let Bin Bunny look" onPress={askForAccess} busy={asking} />
           <Text style={[type.caption, styles.center]}>
-            Next, iOS asks for photo access. Choose Full Access so no junk is missed.
+            Next, iOS asks for photo access. Choose Full Access so no clutter is missed.
           </Text>
         </>
       }
@@ -63,8 +63,10 @@ export default function Welcome() {
       </View>
       <Text style={[type.title, styles.center, styles.headline]}>Meet Bin Bunny</Text>
       <Text style={[type.body, styles.center]}>
-        It sniffs out the junk in your photos, like old screenshots and receipts. You pick what goes.
-        It shreds.
+        {/* No-break spaces keep "what goes. It munches." on one line, so "munches." never sits alone. */}
+        {
+          'It rummages through your photos for clutter, like old screenshots, receipts, blurred photos and sometimes carrots! You pick what\u00A0goes.\u00A0It\u00A0munches.'
+        }
       </Text>
       <View style={styles.promises}>
         {PROMISES.map((promise) => (

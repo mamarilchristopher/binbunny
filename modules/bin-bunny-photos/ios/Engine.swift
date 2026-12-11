@@ -254,6 +254,11 @@ final class Engine: @unchecked Sendable {
         try store.upsertMeta(batch, generation: generation)
       }
       let removed = try store.pruneUnseen(generation: generation)
+      // The library size the first time Bin Bunny saw all of it, for "50,000 down to 20,000".
+      if store.metaValue("firstPhotos") == nil && Library.currentStatus == .authorized {
+        store.setMetaValue("firstPhotos", String(result.count))
+        store.setMetaValue("firstPhotosAt", String(started.timeIntervalSince1970))
+      }
       let ms = Int(Date().timeIntervalSince(started) * 1000)
       bbLog(
         .info,
@@ -475,6 +480,30 @@ final class Engine: @unchecked Sendable {
         bytes: asset.bytes
       )
     }
+  }
+
+  // MARK: - Stats
+
+  /// Numbers for sharing: the library at first full scan, now, and everything cleared.
+  /// Counts only. Nil values go to JavaScript as null.
+  func stats() -> [String: Any] {
+    let photosNow = Library.canRead ? library.recentImages().count : 0
+    guard let store else {
+      return [
+        "firstPhotos": NSNull(), "firstCountedAt": NSNull(), "photosNow": photosNow,
+        "clearedCount": 0, "clearedBytes": 0,
+      ]
+    }
+    let first = store.metaValue("firstPhotos").flatMap { Int($0) }
+    let firstAt = store.metaValue("firstPhotosAt").flatMap { Double($0) }
+    let totals = store.clearTotals()
+    return [
+      "firstPhotos": first.map { $0 as Any } ?? NSNull(),
+      "firstCountedAt": firstAt.map { ($0 * 1000) as Any } ?? NSNull(),
+      "photosNow": photosNow,
+      "clearedCount": totals.count,
+      "clearedBytes": totals.bytes,
+    ]
   }
 
   // MARK: - Word search

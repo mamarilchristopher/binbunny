@@ -14,6 +14,7 @@ Real, the same code as the iPhone app:
 - Pack names, the order of packs, the report maths, keep and Select all, the review grid
 - Brand colours, fonts, the mascot poses and its animated clips
 - Word search: the word list, the search screen, typing a word, and the rules each word uses
+- Snacks (packs), skipping, the "Up next" card, and the share text with session and since-install numbers
 
 Stand-ins, web build only:
 
@@ -26,6 +27,7 @@ Stand-ins, web build only:
 - The iOS photo-access prompt, the delete confirmation, the share sheet and Settings are
   look-alikes drawn by the demo, each with a note under it.
 - Deleting only hides the photos on the page. Restart brings them back.
+- Since-install numbers start from the made-up library of 1,240 photos.
 
 ## Why it never ships in the iPhone app
 

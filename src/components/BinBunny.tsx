@@ -4,14 +4,14 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, StyleSheet, View, type ImageRequireSource } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
-export type BunnyState = 'idle' | 'sniffing' | 'hungry' | 'shredding' | 'full' | 'asleep';
+export type BunnyState = 'idle' | 'rummaging' | 'hungry' | 'shredding' | 'full' | 'asleep';
 type RestState = Exclude<BunnyState, 'shredding'>;
-type OneShot = 'hello' | 'shredding';
+type OneShot = 'hello';
 
 // Still poses, 512 px, from the brand pack. Used when motion is off or the screen is hidden.
 const STILLS: Record<BunnyState, ImageRequireSource> = {
   idle: require('@/assets/mascot/bin-bunny-idle-512.png'),
-  sniffing: require('@/assets/mascot/bin-bunny-sniffing-512.png'),
+  rummaging: require('@/assets/mascot/bin-bunny-rummaging-512.png'),
   hungry: require('@/assets/mascot/bin-bunny-hungry-512.png'),
   shredding: require('@/assets/mascot/bin-bunny-shredding-512.png'),
   full: require('@/assets/mascot/bin-bunny-full-512.png'),
@@ -21,7 +21,8 @@ const STILLS: Record<BunnyState, ImageRequireSource> = {
 // Animated clips from the brand pack (brand/animations/ANIMATIONS.md): 720 px transparent WebP.
 const LOOPS: Record<RestState, ImageRequireSource> = {
   idle: require('@/assets/mascot/anim/bin-bunny-idle-loop-transparent.webp'),
-  sniffing: require('@/assets/mascot/anim/bin-bunny-sniffing-loop-transparent.webp'),
+  // Head down in the bin, tail up, feet kicking, then a hop and a dive back in (decision 71).
+  rummaging: require('@/assets/mascot/anim/bin-bunny-rummaging-loop-transparent.webp'),
   hungry: require('@/assets/mascot/anim/bin-bunny-hungry-loop-transparent.webp'),
   full: require('@/assets/mascot/anim/bin-bunny-full-loop-transparent.webp'),
   asleep: require('@/assets/mascot/anim/bin-bunny-asleep-loop-transparent.webp'),
@@ -30,18 +31,20 @@ const LOOPS: Record<RestState, ImageRequireSource> = {
 // One-shots play once, then hand over to the loop they end on. Those joins match frame for frame.
 const ONE_SHOTS: Record<OneShot, { source: ImageRequireSource; ms: number; then: RestState }> = {
   hello: { source: require('@/assets/mascot/anim/bin-bunny-hello-transparent.webp'), ms: 2300, then: 'idle' },
-  shredding: {
-    source: require('@/assets/mascot/anim/bin-bunny-shredding-transparent.webp'),
-    ms: 3500,
-    then: 'full',
-  },
 };
+
+/**
+ * Cleared plays `shred-munch-loop` for as long as it is open: the shred (3.5 s), then Bin Bunny
+ * finds a carrot in the bin and munches it (3.0 s), then the shred again. It starts with the
+ * shred, so the numbers still fade in when the shred's Full face appears.
+ */
+const SHRED_MUNCH_LOOP: ImageRequireSource = require('@/assets/mascot/anim/bin-bunny-shred-munch-loop-transparent.webp');
 
 const LABELS: Record<BunnyState, string> = {
   idle: 'Bin Bunny peeking out of a blue bin',
-  sniffing: 'Bin Bunny sniffing through your photos',
-  hungry: 'Bin Bunny, hungry for junk',
-  shredding: 'Bin Bunny shredding junk',
+  rummaging: 'Bin Bunny rummaging through your photos',
+  hungry: 'Bin Bunny, hungry for clutter',
+  shredding: 'Bin Bunny munching clutter',
   full: 'Bin Bunny, full and happy',
   asleep: 'Bin Bunny, dozing in its bin',
 };
@@ -63,8 +66,8 @@ type Props = {
 };
 
 /**
- * Bin Bunny. Plays the brand pack's animated clips: a loop for each resting state, and the
- * `hello` and `shredding` one-shots, which hand over to the loop they end on. Shows the still
+ * Bin Bunny. Plays the brand pack's animated clips: a loop for each resting state, the shred and
+ * carrot loop on Cleared, and the `hello` one-shot, which hands over to idle. Shows the still
  * pose instead when Reduce Motion is on, when the screen is not in front, or when the app is in
  * the background, so loops never run unseen.
  */
@@ -74,7 +77,7 @@ export function BinBunny({ state, size = 176, intro }: Props) {
   const appActive = useSyncExternalStore(subscribeAppState, () => AppState.currentState === 'active');
   const moving = !reduceMotion && focused && appActive;
 
-  const oneShot: OneShot | undefined = state === 'shredding' ? 'shredding' : intro;
+  const oneShot: OneShot | undefined = state === 'shredding' ? undefined : intro;
   const rest: RestState = state === 'shredding' ? 'full' : state;
   const [finished, setFinished] = useState<OneShot | null>(null);
   const playing = moving && oneShot !== undefined && finished !== oneShot;
@@ -114,7 +117,9 @@ export function BinBunny({ state, size = 176, intro }: Props) {
       accessibilityLabel={LABELS[state]}
     >
       <Image
-        source={playing && oneShot ? ONE_SHOTS[oneShot].source : LOOPS[rest]}
+        source={
+          state === 'shredding' ? SHRED_MUNCH_LOOP : playing && oneShot ? ONE_SHOTS[oneShot].source : LOOPS[rest]
+        }
         onLoad={playing ? startOneShotTimer : undefined}
         transition={handedOver ? 0 : CROSS_FADE_MS}
         contentFit="contain"

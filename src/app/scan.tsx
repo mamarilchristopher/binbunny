@@ -30,21 +30,21 @@ export default function Scan() {
   }
 
   const progress = scan.total > 0 ? Math.min(1, scan.scanned / scan.total) : 0;
-  const headline = scan.done ? 'All sniffed' : 'Sniffing through your photos';
+  const headline = scan.done ? 'Done rummaging' : 'Rummaging through your photos';
 
   return (
     <Screen
       scroll
       footer={
         <PrimaryButton
-          label={scan.done ? 'See the report' : 'See what I found'}
+          label={scan.done ? 'See the haul' : 'See what I dug up'}
           onPress={() => router.replace('/report')}
           disabled={totalCount === 0 && !scan.done}
         />
       }
     >
       <View style={styles.mascot}>
-        <BinBunny state={scan.done ? 'hungry' : 'sniffing'} size={160} />
+        <BinBunny state={scan.done ? 'hungry' : 'rummaging'} size={160} />
       </View>
       <Text style={[type.title, styles.center]}>{headline}</Text>
       <Text style={[type.body, styles.center]} accessibilityLiveRegion="polite">
@@ -63,7 +63,7 @@ export default function Scan() {
         <InfoBanner>Bin Bunny can only see the photos you picked. You can change this in Settings.</InfoBanner>
       ) : null}
 
-      <Text style={[type.sectionLabel, styles.section]}>Packs so far</Text>
+      <Text style={[type.sectionLabel, styles.section]}>Snacks so far</Text>
       {packs.length === 0 ? (
         <Text style={type.secondary}>Nothing yet. Screenshots show up first.</Text>
       ) : (

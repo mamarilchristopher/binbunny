@@ -13,6 +13,7 @@ import { type } from '@/components/typography';
 import { logFromApp } from '@/features/debug/logStore';
 import { hasSearch, photosModule, type Asset, type TrashStatus } from '@/features/photos/photos';
 import { wordById } from '@/features/search/words';
+import { clearedBytes, recordClear } from '@/features/session/session';
 import { formatBytes, formatCount, photos } from '@/lib/format';
 import { border, colors, radius, spacing } from '@/theme/theme';
 
@@ -102,6 +103,7 @@ export default function WordResults() {
       const result = await module.trashAssets(ids);
       logFromApp('info', `Feed ${ids.length} from word ${wordId}: ${result.status}, ${result.count} deleted`);
       if (result.status === 'deleted') {
+        recordClear(result.count, clearedBytes(bytes, ids.length, result.count));
         router.replace({
           pathname: '/cleared',
           params: {
@@ -132,7 +134,7 @@ export default function WordResults() {
           {notice ? <InfoBanner>{notice}</InfoBanner> : null}
           <Text style={[type.strong, styles.center]}>
             {selected.length === 0
-              ? 'Tap the photos you want to clear.'
+              ? 'Tap the photos you want Bin Bunny to munch.'
               : `${formatCount(selected.length)} of ${formatCount(assets.length)} selected.`}
           </Text>
           <PrimaryButton
