@@ -44,7 +44,7 @@ export default function Scan() {
       }
     >
       <View style={styles.mascot}>
-        <BinBunny state={scan.done ? 'hungry' : 'sniffing'} size={160} animate={!scan.done} />
+        <BinBunny state={scan.done ? 'hungry' : 'sniffing'} size={160} />
       </View>
       <Text style={[type.title, styles.center]}>{headline}</Text>
       <Text style={[type.body, styles.center]} accessibilityLiveRegion="polite">

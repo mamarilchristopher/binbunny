@@ -59,7 +59,7 @@ export default function Welcome() {
         <View style={styles.dot} />
       </View>
       <View style={styles.mascot}>
-        <BinBunny state="idle" size={176} />
+        <BinBunny state="idle" intro="hello" size={176} />
       </View>
       <Text style={[type.title, styles.center, styles.headline]}>Meet Bin Bunny</Text>
       <Text style={[type.body, styles.center]}>

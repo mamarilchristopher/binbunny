@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { Share, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import { BinBunny } from '@/components/BinBunny';
 import { PrimaryButton, SecondaryButton } from '@/components/Button';
@@ -20,6 +20,9 @@ const SCRAPS = [
   { left: 28, top: 84, width: 14, height: 10, color: colors.carrot, rotate: '35deg' },
 ] as const;
 
+/** The shredding clip's Full face appears at 2.62 s; the numbers fade in with it (ANIMATIONS.md). */
+const NUMBERS_DELAY_MS = 2600;
+
 /**
  * Screen 5, Cleared. Reached only after iOS confirmed the delete, so the shred plays
  * only for photos that really went to Recently Deleted.
@@ -28,12 +31,8 @@ export default function Cleared() {
   const params = useLocalSearchParams<{ count?: string; bytes?: string; packId?: string }>();
   const count = Number(params.count ?? 0);
   const bytes = params.bytes ? Number(params.bytes) : null;
-  const [shredding, setShredding] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setShredding(false), 1800);
-    return () => clearTimeout(timer);
-  }, []);
+  // With Reduce Motion the still Full pose shows, with paper scraps drawn around it.
+  const reduceMotion = useReducedMotion();
 
   async function nextPack() {
     const packs = (await photosModule?.getPacks()) ?? [];
@@ -60,7 +59,7 @@ export default function Cleared() {
       }
     >
       <View style={styles.stage}>
-        {!shredding
+        {reduceMotion
           ? SCRAPS.map((scrap, index) => (
               <View
                 key={index}
@@ -81,12 +80,14 @@ export default function Cleared() {
               />
             ))
           : null}
-        <BinBunny state={shredding ? 'shredding' : 'full'} size={176} animate={shredding} />
+        <BinBunny state="shredding" size={176} />
       </View>
-      <Text style={[type.display, styles.center]}>{formatCount(count)} shredded</Text>
-      {bytes ? (
-        <Text style={[type.bodySmall, styles.center]}>{formatBytes(bytes)} frees up when the bin empties.</Text>
-      ) : null}
+      <Animated.View entering={FadeIn.delay(NUMBERS_DELAY_MS).duration(300)} style={styles.numbers}>
+        <Text style={[type.display, styles.center]}>{formatCount(count)} shredded</Text>
+        {bytes ? (
+          <Text style={[type.bodySmall, styles.center]}>{formatBytes(bytes)} frees up when the bin empties.</Text>
+        ) : null}
+      </Animated.View>
       <InfoBanner title="Want the space right now?">
         Open Photos, go to Recently Deleted, then tap Delete All. Otherwise iOS empties it in about 30 days.
       </InfoBanner>
@@ -95,7 +96,9 @@ export default function Cleared() {
 }
 
 const styles = StyleSheet.create({
-  stage: { height: 176, alignItems: 'center', justifyContent: 'center' },
+  // Room above the mascot for the cards that fall into the bin.
+  stage: { height: 176, marginTop: 56, alignItems: 'center', justifyContent: 'center' },
+  numbers: { gap: 4 },
   scrap: { position: 'absolute', borderWidth: 2, borderColor: colors.ink, borderRadius: 3 },
   center: { textAlign: 'center' },
 });
