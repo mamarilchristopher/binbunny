@@ -12,7 +12,7 @@ Real, the same code as the iPhone app:
 
 - Every screen, button, text and layout in `src/app` and `src/components`
 - Pack names, the order of packs, the report maths, keep and Select all, the review grid
-- Brand colours, fonts and the mascot poses
+- Brand colours, fonts, the mascot poses and its animated clips
 
 Stand-ins, web build only:
 

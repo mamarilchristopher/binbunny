@@ -8,6 +8,7 @@ React Native + Expo (TypeScript), with one local Swift module for photos and rec
 
 - `docs/01-build-handoff.md`: what to build, in order (M0 to M6), the Swift module contract, packs and rules
 - `brand/BRAND.md` and `src/theme/theme.ts`: colours, type and shape
+- `brand/animations/ANIMATIONS.md`: the mascot's animated clips, where each plays and how they chain
 - `docs/02-concept-and-plan.md`: the reasoning
 - `docs/design/SCREENS.md` and `docs/design/screens/*.dc.html`: each screen
 - `docs/DECISIONS.md`: decisions made during the build
@@ -23,7 +24,7 @@ src/components/             shared UI: buttons, mascot, photo tile, pack row
 src/features/               photos, scan, packs, debug log, browser demo (web only)
 src/theme/theme.ts          brand tokens, unchanged from the brand pack
 modules/bin-bunny-photos/   the Swift module: library, scan, index, trash
-assets/                     app icon, splash, mascot, mark; assets/demo holds the demo's drawn photos
+assets/                     app icon, splash, mascot poses and clips (mascot/anim), mark; assets/demo holds the demo's drawn photos
 scripts/demo/               draws the demo photos and builds the browser demo
 brand/                      the full brand pack, unchanged
 docs/                       handoff, plan, screens, DECISIONS, BUILDLOG

@@ -61,3 +61,15 @@ Decisions made during the build, newest last. Dates are Manila time. The fixed p
 | 43 | New `+not-found` screen that sends any unknown address to the start screen | The demo opens at the hosting page's own address. On the phone it also catches unknown `binbunny://` links |
 | 44 | The Welcome and Cleared screens scroll | On short screens, or with larger iOS text sizes, their content ran under the buttons |
 
+
+### Animations (2026-12-11)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 45 | The mascot plays the brand's animated clips: transparent animated WebP, 720 px, from `brand/animations`. They play in expo-image, which the app already has, so no Lottie or video package was added. This replaces the small Reanimated sway from decision 33 | Chris supplied the clips and asked for them where they fit. WebP sits on any background with no visible box |
+| 46 | The clips decode with libwebp (`useAppleWebpCodec={false}`) instead of Apple's WebP decoder | expo-image's docs say Apple's decoder may blend animated images wrongly or play them at the wrong frame rate. To be checked on the phone |
+| 47 | Where each clip plays: Welcome plays `hello` once, then `idle-loop`. Scan plays `sniffing-loop`, then `hungry-loop` when the scan is done. Cleared plays `shredding` once, then `full-loop`. Photo access and the "make a new build" screen play `asleep-loop`. The small mascot beside speech bubbles plays the loop for its state | Matches the table in `brand/animations/ANIMATIONS.md` for the screens that exist in M0 to M3 |
+| 48 | `shredding` plays only on the Cleared screen, which opens after iOS confirms the delete. The count and size fade in at 2.6 s, when the clip's face changes to Full | Brand rule for the clip, and its timeline |
+| 49 | With Reduce Motion on, the mascot shows the still 512 px pose for its state and skips the one-shots. Cleared then shows its old static scraps. Loops stop when their screen is not in front or the app is in the background | Brand rules for the clips. Saves work while nothing is watching |
+| 50 | The clip view is 1.5 times the mascot's size and set back by a quarter of it on the left and 0.4 of it on top, so the mascot lands in the same spot as the still pose. The extra space may overlap nearby layout | Every clip shares one canvas, with the mascot's box at 66.7% of its width, 1/6 in and 4/15 down |
+| 51 | `celebrate` and `wake-up` are stored in `assets/mascot/anim` but not used yet. The MP4 copies and the showreel are not in the repo | Streaks and missed days come in M4. One format ships, and only clips the code loads are bundled into the app |
