@@ -137,7 +137,8 @@ export default function Report() {
               {`${formatCount(since.clearedCount)} shredded since you started, ${formatBytes(since.clearedBytes)}`}
             </Text>
           ) : null}
-          {session.clearedCount > 0 ? (
+          {/* The session line adds nothing while it equals the since-install line. */}
+          {session.clearedCount > 0 && (!since || session.clearedCount < since.clearedCount) ? (
             <Text style={since ? type.caption : styles.progressBig}>
               {`${formatCount(session.clearedCount)} shredded this session, ${formatBytes(session.clearedBytes)}`}
             </Text>
