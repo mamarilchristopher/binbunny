@@ -187,6 +187,45 @@ def sc_beg_eyes(t, bg=None):
     bin_tf = f'translate({shake:.2f} 0) rotate({1.0 * dk * math.sin(TAU * 7 * t):.2f} 100 195)'
     return compose(f, D=D, R=R, ear_l=el, ear_r=er, paw=pw, bin_tf=bin_tf, front=front, bg=bg)
 
+# --- Beg AB: "Pretty please with carrot eyes" (2.0 s), Chris's combo of A and B. Paws clasp under the
+# chin, the eyes pop into carrots, three quick hops with the carrots thumping, a hopeful head tilt with a
+# drool drop, then the eyes come back, the drool is slurped up and it settles to idle.
+BEG_AB_S = 2.0
+def sc_beg_combo(t, bg=None):
+    if t >= 1.94: return idle0(bg)
+    on = smooth(0.04, 0.20, t) * (1 - smooth(1.58, 1.80, t))
+    clasp = smooth(0.06, 0.24, t) * (1 - smooth(1.56, 1.80, t))
+    hop = abs(math.sin(math.pi * (t - 0.30) / 0.28)) if 0.30 <= t < 1.14 else 0.0
+    D = -14 * on - 8 * hop
+    lands = [0.58, 0.86, 1.14]
+    land = sum(math.exp(-(t - tl) * 14) * math.cos((t - tl) * 40) for tl in lands if t >= tl) * (1 - smooth(1.30, 1.46, t))
+    R = 8 * win(t, 1.14, 1.62, 0.12)
+    q = math.sin(TAU * 11 * t) * on
+    el = 5 * on + 3 * q + (5 * math.exp(-(t - 1.66) * 8) * math.sin(TAU * 4 * (t - 1.66)) * (1 - smooth(1.78, 1.88, t)) if t >= 1.66 else 0)
+    er = -8 * on - 3 * q
+    # eyes: big -> squash -> carrots pop in and thump on every landing and twice in the tilt -> eyes back
+    ce = (out_back(clamp((t - 0.22) / 0.14), 2.4) if t >= 0.22 else 0) * (1 - in_quad(clamp((t - 1.44) / 0.10)))
+    thump = 1 + 0.24 * sum(tri(t, tb, 0.07) for tb in (0.60, 0.88, 1.16, 1.30, 1.42))
+    if 0.22 <= t < 1.54:
+        ey = carrot_eye(84, 96, ce * thump * 1.1, -8) + carrot_eye(116, 96, ce * thump * 1.1, 8)
+    else:
+        bl = smooth(0.14, 0.21, t) if 0.14 <= t < 0.22 else 0.0
+        if 1.54 <= t < 1.64: bl = 1 - smooth(1.54, 1.64, t)
+        bl = max(bl, tri(t, 1.84, 0.05))
+        ey = eyes('open', big=0.02 < t < 1.70, blink=bl, look=(0, -1.5 * on))
+    mo = mouth_x('open_teeth', 0.6 + 0.15 * math.sin(TAU * 5 * t)) if 0.06 < t < 1.66 else mouth('idle')
+    dr = smooth(1.10, 1.40, t) * (1 - smooth(1.46, 1.56, t))
+    drool = tear(108.5, 124 + 5 * dr, 0.75 * dr, 1.0) if dr > 0.05 else ''
+    brow = on * (1 - smooth(0.14, 0.22, t)) + on * smooth(1.50, 1.60, t)   # pleading brows only around the carrot eyes
+    f = face(ey + sad_brows(brow) + drool, mo, blush=(8 + 2.5 * on, 5 + 1.5 * on, 0.7 + 0.2 * on))
+    rub = 1.6 * math.sin(TAU * 9 * t) * on
+    y_c = 131 + 0.45 * D
+    pl = (72 + (90.5 - 72) * clasp + rub, 128 + (y_c - 128) * clasp)
+    pr = (128 + (109.5 - 128) * clasp - rub, 128 + (y_c - 128) * clasp)
+    pw = paw(*pl, rot=22 * clasp) + paw(*pr, rot=-22 * clasp)
+    front = star(34, 58, 9, pop(t, 0.36, 0.45)) + star(170, 70, 8, pop(t, 0.66, 0.45)) + star(26, 104, 6, pop(t, 0.98, 0.42))
+    return compose(f, D=D, R=R, ear_l=el, ear_r=er, paw=pw, bin_tf=squash_tf(1 + 0.03 * land, 1 - 0.05 * land), front=front, bg=bg)
+
 # --- Beg C: "Binky" (1.9 s). The real rabbit joy-jump: leaps out, twists and kicks in the air, lands, begs.
 BEG_C_S = 1.9
 def bunny_out(D, spin, kick, tilt, face_svg, el, er, arm_up):
@@ -636,6 +675,7 @@ CLIPS = {  # name: (scene, seconds, loops)
     'beg-a-pretty-please': (sc_beg_please, BEG_A_S, False),
     'beg-b-carrot-eyes': (sc_beg_eyes, BEG_B_S, False),
     'beg-c-binky': (sc_beg_binky, BEG_C_S, False),
+    'beg-ab-please-carrot-eyes': (sc_beg_combo, BEG_AB_S, False),
     'feast-a-carrot-rain': (sc_feast_rain, FEAST_A_S, False),
     'feast-b-typewriter': (sc_feast_type, FEAST_B_S, False),
     'feast-c-bin-dive': (sc_feast_dive, FEAST_C_S, False),
