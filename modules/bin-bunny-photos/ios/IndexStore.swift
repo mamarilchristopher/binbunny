@@ -831,6 +831,17 @@ final class IndexStore: @unchecked Sendable {
     }
   }
 
+  /// Snacks eaten since install: one per snack per feed. Photos fed from Play fetch or word
+  /// search that belong to no snack are recorded as "unknown" and do not count.
+  func snackClearCount() -> Int {
+    queue.sync {
+      let rows = (try? queryRaw(
+        "SELECT COUNT(*) FROM clears WHERE pack_id <> 'unknown';"
+      ) { Int($0.int(0)) }) ?? []
+      return rows.first ?? 0
+    }
+  }
+
   // MARK: - Meta
 
   func metaValue(_ key: String) -> String? {
@@ -842,6 +853,12 @@ final class IndexStore: @unchecked Sendable {
   func setMetaValue(_ key: String, _ value: String) {
     queue.sync {
       _ = try? runRaw("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?);", [.text(key), .text(value)])
+    }
+  }
+
+  func removeMetaValue(_ key: String) {
+    queue.sync {
+      _ = try? runRaw("DELETE FROM meta WHERE key = ?;", [.text(key)])
     }
   }
 

@@ -27,5 +27,7 @@ export type PhotosApi = Pick<
   | 'listKept'
   | 'getFetchBest'
   | 'saveFetchScore'
+  | 'getProfilePhoto'
+  | 'setProfilePhoto'
   | 'addListener'
 >;

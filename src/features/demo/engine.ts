@@ -130,6 +130,9 @@ export class DemoPhotos implements PhotosApi {
   /** In the order they were made, so the stash can list the latest first. */
   private decisions = new Map<string, Decision>();
   private fetchBest = 0;
+  /** Snacks eaten: one per snack per feed, like the clears table on the phone. */
+  private snacksEaten = 0;
+  private profilePhotoId: string | null = null;
   private listeners = new Map<string, Set<Listener>>();
 
   constructor(private readonly usageText: string) {}
@@ -319,6 +322,13 @@ export class DemoPhotos implements PhotosApi {
       note: 'iOS asks this in the real app. In this demo nothing is deleted.',
     });
     if (choice !== 'delete') return { status: 'cancelled', count: 0 };
+    const snacks = new Set(
+      allowed
+        .map((id) => this.library.find((asset) => asset.id === id))
+        .map((asset) => (asset ? this.packOf(asset) : null))
+        .filter((pack): pack is string => pack !== null),
+    );
+    this.snacksEaten += snacks.size;
     allowed.forEach((id) => this.trashed.add(id));
     this.emit('onPacksChanged', {});
     return { status: 'deleted', count: allowed.length };
@@ -332,6 +342,7 @@ export class DemoPhotos implements PhotosApi {
       photosNow: this.access === 'full' || this.access === 'limited' ? (await this.getLibrarySummary()).photos : 0,
       clearedCount: cleared.length,
       clearedBytes: cleared.reduce((sum, asset) => sum + asset.bytes, 0),
+      snacksEaten: this.snacksEaten,
     };
   }
 
@@ -428,6 +439,17 @@ export class DemoPhotos implements PhotosApi {
     const isNewBest = score > this.fetchBest;
     if (isNewBest) this.fetchBest = score;
     return { best: this.fetchBest, isNewBest };
+  }
+
+  // ---- haul card ----
+
+  async getProfilePhoto(): Promise<string | null> {
+    const id = this.profilePhotoId;
+    return id && !this.trashed.has(id) && this.library.some((asset) => asset.id === id) ? id : null;
+  }
+
+  async setProfilePhoto(assetId: string | null): Promise<void> {
+    this.profilePhotoId = assetId || null;
   }
 }
 

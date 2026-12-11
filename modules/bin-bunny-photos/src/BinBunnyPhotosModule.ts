@@ -50,6 +50,14 @@ declare class BinBunnyPhotosModule extends NativeModule<BinBunnyPhotosModuleEven
   getFetchBest(): Promise<number>;
   /** Saves a finished session's score; says whether it beat the best. */
   saveFetchScore(score: number): Promise<FetchScore>;
+  /**
+   * The haul card's picture, added 2026-12-12 with Chris's approval (decision 76): the id of a
+   * photo the person picked, or null when none is set or that photo is gone. Only the id is
+   * kept on the phone.
+   */
+  getProfilePhoto(): Promise<string | null>;
+  /** Saves the haul card's picture by photo id, or forgets it with null. */
+  setProfilePhoto(assetId: string | null): Promise<void>;
 }
 
 /**
