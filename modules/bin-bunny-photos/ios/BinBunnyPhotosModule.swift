@@ -1,8 +1,9 @@
 import ExpoModulesCore
 import Photos
 
-/// The Bin Bunny photo module. Contract (frozen 2026-12-11; word search, getStats, fetch and the
-/// stash added the same day with Chris's approval, decisions 53, 64 and 75 in docs/DECISIONS.md):
+/// The Bin Bunny photo module. Contract (frozen 2026-12-12; word search, getStats, fetch, the
+/// stash and the haul card added with Chris's approval, decisions 53, 64, 75 and 76 in
+/// docs/DECISIONS.md):
 ///
 ///   getAccess(): Access
 ///   requestAccess(): Promise<Access>
@@ -18,11 +19,13 @@ import Photos
 ///   getSupportedLabels(): Promise<string[]>
 ///   getSearchCounts(queries): Promise<{ count, bytes, sampleIds }[]>   added 2026-12-11
 ///   getSearchAssets(query, offset, limit): Promise<Asset[]>             added 2026-12-11
-///   getStats(): Promise<{ firstPhotos, firstCountedAt, photosNow, clearedCount, clearedBytes }>   added 2026-12-11
+///   getStats(): Promise<{ firstPhotos, firstCountedAt, photosNow, clearedCount, clearedBytes, snacksEaten }>   added 2026-12-11, snacksEaten 2026-12-12
 ///   listFeedable(beforeId, beforeCreatedAt, limit): Promise<Asset[]>    added 2026-12-11 (fetch)
 ///   listKept(offset, limit): Promise<{ total, assets }>                  added 2026-12-11 (the stash)
 ///   getFetchBest(): Promise<number>                                      added 2026-12-11
 ///   saveFetchScore(score): Promise<{ best, isNewBest }>                  added 2026-12-11
+///   getProfilePhoto(): Promise<string | null>                           added 2026-12-12 (haul card)
+///   setProfilePhoto(assetId | null): Promise<void>                       added 2026-12-12 (haul card)
 ///   events: onScanProgress { scanned, total }, onPacksChanged {}, onLog { level, message }
 public class BinBunnyPhotosModule: Module {
   public func definition() -> ModuleDefinition {
@@ -166,6 +169,19 @@ public class BinBunnyPhotosModule: Module {
     AsyncFunction("saveFetchScore") { (score: Int, promise: Promise) in
       DispatchQueue.global(qos: .userInitiated).async {
         promise.resolve(Engine.shared.saveFetchScore(max(0, score)))
+      }
+    }
+
+    AsyncFunction("getProfilePhoto") { (promise: Promise) in
+      DispatchQueue.global(qos: .userInitiated).async {
+        promise.resolve(Engine.shared.profilePhoto())
+      }
+    }
+
+    AsyncFunction("setProfilePhoto") { (assetId: String?, promise: Promise) in
+      DispatchQueue.global(qos: .userInitiated).async {
+        Engine.shared.setProfilePhoto(assetId)
+        promise.resolve()
       }
     }
 

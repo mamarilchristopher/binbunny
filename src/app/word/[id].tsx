@@ -103,7 +103,9 @@ export default function WordResults() {
       const result = await module.trashAssets(ids);
       logFromApp('info', `Feed ${ids.length} from word ${wordId}: ${result.status}, ${result.count} deleted`);
       if (result.status === 'deleted') {
-        recordClear(result.count, clearedBytes(bytes, ids.length, result.count));
+        recordClear(result.count, clearedBytes(bytes, ids.length, result.count), [
+          { key: `word:${wordId}`, label: word ? `Search: ${word.name}` : 'Word search', count: result.count },
+        ]);
         router.replace({
           pathname: '/cleared',
           params: {

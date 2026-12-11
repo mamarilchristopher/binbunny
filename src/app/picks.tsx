@@ -146,13 +146,14 @@ export default function ReviewPicks() {
     setFeeding(true);
     setNotice(null);
     const ids = selected.map((asset) => asset.id);
+    const selectedIds = new Set(ids);
     const bytes = selected.reduce((sum, asset) => sum + asset.bytes, 0);
     try {
       // The delete for picked snacks. iOS shows its own confirmation next.
       const result = await module.trashAssets(ids);
       logFromApp('info', `Feed ${ids.length} from ${shown.length} picked snacks: ${result.status}, ${result.count} deleted`);
       if (result.status === 'deleted') {
-        recordClear(result.count, clearedBytes(bytes, ids.length, result.count));
+        recordClear(result.count, clearedBytes(bytes, ids.length, result.count), receiptLines(shown, selectedIds, result.count));
         clearPicks();
         router.replace({
           pathname: '/cleared',
@@ -267,3 +268,20 @@ const styles = StyleSheet.create({
   cell: { paddingHorizontal: GAP / 2, paddingBottom: GAP },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });
+
+/**
+ * Receipt lines for a picked run: one per snack, with the photos fed from it. iOS deletes all
+ * or none, so when fewer went than were sent (some had already left the library), the run
+ * shows as one line rather than guessing which snack they came from.
+ */
+function receiptLines(sections: Section[], selectedIds: Set<string>, deleted: number) {
+  const lines = sections
+    .map((section) => ({
+      key: `pack:${section.packId}`,
+      label: packInfo(section.packId).name,
+      count: section.assets.filter((asset) => selectedIds.has(asset.id)).length,
+    }))
+    .filter((line) => line.count > 0);
+  const sent = lines.reduce((sum, line) => sum + line.count, 0);
+  return sent === deleted ? lines : [{ key: 'picks', label: 'Picked snacks', count: deleted }];
+}

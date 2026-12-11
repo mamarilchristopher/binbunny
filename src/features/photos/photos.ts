@@ -49,3 +49,8 @@ export function hasFetch(module: PhotosApi | null): module is PhotosApi {
     typeof module?.saveFetchScore === 'function'
   );
 }
+
+/** True when the installed build can keep a picture for the haul card (added 2026-12-12). */
+export function hasProfilePhoto(module: PhotosApi | null): module is PhotosApi {
+  return typeof module?.getProfilePhoto === 'function' && typeof module?.setProfilePhoto === 'function';
+}

@@ -86,6 +86,16 @@ Phones: the iPhone 16 Pro Max that stays on iOS 18, and an iPhone 17 Pro Max on 
 10. A photo kept in a snack's review grid is in the stash too.
 11. Edge swipe from the left does not leave fetch (it would drop the queue). Reduce Motion on: still poses, no clip.
 
+## Haul card and snack receipt
+
+1. Clear one snack. Cleared shows "Want your receipt?" under the main button. Tap it: a receipt on blue lists the snack with its count, "Total munched" and "Snacks eaten".
+2. Play fetch, feed a few, Done, then "Want your receipt?": "Play fetch" is a line, and the total adds up across the session.
+3. "Share my receipt": the iPhone share sheet opens with the picture. Save Image, open it in Photos: 1080 x 1920, sharp text, no photo on it.
+4. On the haul, "Make my haul card" (once something was munched since install). The card shows munched, My gallery before and now, Fetch best and Snacks eaten.
+5. "Add my picture": your photos, newest first. Pick one: it shows in the circle at the top right of the card. "Change my picture" and "Remove my picture" work, and the picture is still there after closing and opening the app.
+6. "Share my haul card": share sheet with the picture, picture included if set. Delete the picked photo in Photos: the card goes back to "SINCE INSTALL" with no picture.
+7. Note in `docs/BUILDLOG.md` if any text is cut off or the bubble covers Bin Bunny on either phone.
+
 ## Mascot clips (any milestone build)
 
 1. Welcome: Bin Bunny pops out of the bin and waves once, then breathes in a loop. No box or dark edge shows around the clip.

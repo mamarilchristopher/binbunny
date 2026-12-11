@@ -55,6 +55,11 @@ export type Stats = {
   /** Photos Bin Bunny sent to Recently Deleted since install, and their bytes. */
   clearedCount: number;
   clearedBytes: number;
+  /**
+   * Snacks eaten since install: one per snack per feed. Photos fed from Play fetch or word
+   * search that belong to no snack do not count. Added 2026-12-12 (decision 76).
+   */
+  snacksEaten: number;
 };
 
 export type SearchCount = {

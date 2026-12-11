@@ -484,14 +484,14 @@ final class Engine: @unchecked Sendable {
 
   // MARK: - Stats
 
-  /// Numbers for sharing: the library at first full scan, now, and everything cleared.
-  /// Counts only. Nil values go to JavaScript as null.
+  /// Numbers for sharing: the library at first full scan, now, everything cleared, and how
+  /// many snacks were eaten. Counts only. Nil values go to JavaScript as null.
   func stats() -> [String: Any] {
     let photosNow = Library.canRead ? library.recentImages().count : 0
     guard let store else {
       return [
         "firstPhotos": NSNull(), "firstCountedAt": NSNull(), "photosNow": photosNow,
-        "clearedCount": 0, "clearedBytes": 0,
+        "clearedCount": 0, "clearedBytes": 0, "snacksEaten": 0,
       ]
     }
     let first = store.metaValue("firstPhotos").flatMap { Int($0) }
@@ -503,7 +503,28 @@ final class Engine: @unchecked Sendable {
       "photosNow": photosNow,
       "clearedCount": totals.count,
       "clearedBytes": totals.bytes,
+      "snacksEaten": store.snackClearCount(),
     ]
+  }
+
+  // MARK: - Profile picture (haul card)
+
+  /// The photo the person picked for their haul card, while it is still in the library.
+  /// Only its id is kept, in the meta table on the phone; the picture itself is never copied.
+  func profilePhoto() -> String? {
+    guard let store, Library.canRead, let id = store.metaValue("profilePhotoId") else { return nil }
+    let found = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil)
+    return found.count > 0 ? id : nil
+  }
+
+  /// Saves the haul card's picture, or forgets it when nil or empty.
+  func setProfilePhoto(_ id: String?) {
+    guard let store else { return }
+    if let id, !id.isEmpty {
+      store.setMetaValue("profilePhotoId", id)
+    } else {
+      store.removeMetaValue("profilePhotoId")
+    }
   }
 
   // MARK: - Word search

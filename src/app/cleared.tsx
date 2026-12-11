@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import { BinBunny } from '@/components/BinBunny';
-import { PrimaryButton, TextButton } from '@/components/Button';
+import { PrimaryButton, SecondaryButton, TextButton } from '@/components/Button';
 import { InfoBanner } from '@/components/InfoBanner';
 import { PackRow } from '@/components/PackRow';
 import { Screen } from '@/components/Screen';
@@ -27,8 +27,8 @@ const NUMBERS_DELAY_MS = 2600;
 
 /**
  * Screen 5, Cleared. Reached only after iOS confirmed the delete, so the shred plays
- * only for photos that really went to Recently Deleted. Sharing lives on the report,
- * with this session's and since-install totals, not here for one snack.
+ * only for photos that really went to Recently Deleted. "Want your receipt?" opens this
+ * session's receipt to share; since-install totals live on the haul card, from the report.
  */
 export default function Cleared() {
   const params = useLocalSearchParams<{
@@ -71,6 +71,8 @@ export default function Cleared() {
           ) : (
             <PrimaryButton label="Back to report" onPress={doneForNow} />
           )}
+          {/* The session so far as a receipt to share (design C, decision 76). */}
+          <SecondaryButton label="Want your receipt?" onPress={() => router.push('/receipt')} />
           {fromFetch || fromSearch || upNext ? <TextButton label="Done for now" onPress={doneForNow} /> : null}
         </>
       }
