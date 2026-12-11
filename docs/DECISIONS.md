@@ -120,3 +120,9 @@ Decisions made during the build, newest last. Dates are Manila time. The fixed p
 | # | Decision | Why |
 | --- | --- | --- |
 | 78 | The first EAS build is an iOS **simulator** build of `main` (new `development-simulator` profile in `eas.json`, which extends `development` with `ios.simulator: true`). It compiles all the Swift and native packages on Expo's Macs. The planned M0-only build is dropped: `main` already holds M0 to M3 and every later feature, so one build checks it all. The iPhone build (`development` profile) follows once Apple approves the membership and the phones are registered | Apple's membership approval is pending and Chris has no Mac. Expo's docs say a simulator build needs no Apple Developer account, so Swift compile errors can be found and fixed while Apple reviews. Chris agreed on 2026-12-12 |
+
+### Name on the haul card (2026-12-12)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 79 | The haul card can carry a name the person types under the card ("Name on the card", up to 24 characters). It sits beside the picture at the top right, and a long name ends in "…". With no picture and no name the corner still says "SINCE INSTALL". It is saved when the field loses focus or the screen is left, by two contract functions, `getCardName()` and `setCardName(name)`, kept in the module's `meta` table like the picture's id. On a build without them the field is hidden. Scrolling screens now move a focused field clear of the iOS keyboard. The browser demo opens with Chris's sample picture and the name Shrekky | Chris asked for a username on the card with a sample picture on 2026-12-12. The app has no accounts, so the name is a label typed on the phone and only leaves it on a shared card |
