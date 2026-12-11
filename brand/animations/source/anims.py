@@ -202,7 +202,21 @@ _rc = __import__('random').Random(23)
 CRUMBS = [dict(t0=tb + 0.02 * k, vx=_rc.uniform(-120, 120), vy=_rc.uniform(-190, -90), vr=_rc.uniform(-500, 500),
                col=_rc.choice([CARROT, CARROT, PEACH]), w=_rc.uniform(4.0, 6.0)) for tb in BITES for k in range(5)]
 
-def sc_munch(t, bg=None):                     # 3.4 s: Full -> spots a carrot -> dives -> munches -> tosses leaves -> idle
+BITE_SPEED = 1.0                                  # how much faster the four bites play than drawn
+MUNCH_FROM, MUNCH_TO = 1.40, 2.62                 # the munching part of the drawn timeline
+
+def munch_seconds():
+    return 3.4 - (MUNCH_TO - MUNCH_FROM) * (1 - 1 / BITE_SPEED)
+
+def sc_munch(t, bg=None):
+    """The carrot clip with its munching part played BITE_SPEED times faster; the dive and toss keep their pace."""
+    short = (MUNCH_TO - MUNCH_FROM) / BITE_SPEED
+    if t < MUNCH_FROM: drawn = t
+    elif t < MUNCH_FROM + short: drawn = MUNCH_FROM + (t - MUNCH_FROM) * BITE_SPEED
+    else: drawn = t + (MUNCH_TO - MUNCH_FROM) - short
+    return sc_munch_drawn(drawn, bg)
+
+def sc_munch_drawn(t, bg=None):               # 3.4 s: Full -> spots a carrot -> dives -> munches -> tosses leaves -> idle
     # head: anticipation, dive, rummage, pop up with the carrot, a nod on each chomp, settle
     if t < 0.42: D = 0.0
     elif t < 0.50: D = -6 * out_cubic((t - 0.42) / 0.08)
