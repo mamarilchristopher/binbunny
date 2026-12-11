@@ -1,7 +1,8 @@
 import ExpoModulesCore
 import Photos
 
-/// The Bin Bunny photo module. Contract (frozen 2026-12-11, see docs/DECISIONS.md):
+/// The Bin Bunny photo module. Contract (frozen 2026-12-11, word search added the same day;
+/// see docs/DECISIONS.md):
 ///
 ///   getAccess(): Access
 ///   requestAccess(): Promise<Access>
@@ -15,6 +16,8 @@ import Photos
 ///   setDecision(assetId, 'keep' | 'never' | null): Promise<void>
 ///   trashAssets(assetIds): Promise<{ status, count }>
 ///   getSupportedLabels(): Promise<string[]>
+///   getSearchCounts(queries): Promise<{ count, bytes, sampleIds }[]>   added 2026-12-11
+///   getSearchAssets(query, offset, limit): Promise<Asset[]>             added 2026-12-11
 ///   events: onScanProgress { scanned, total }, onPacksChanged {}, onLog { level, message }
 public class BinBunnyPhotosModule: Module {
   public func definition() -> ModuleDefinition {
@@ -114,6 +117,20 @@ public class BinBunnyPhotosModule: Module {
         Engine.shared.trash(ids: assetIds) { result in
           promise.resolve(result)
         }
+      }
+    }
+
+    AsyncFunction("getSearchCounts") { (queries: [SearchQuery], promise: Promise) in
+      let plain = queries.prefix(100).map { WordQuery($0) }
+      DispatchQueue.global(qos: .userInitiated).async {
+        promise.resolve(Engine.shared.searchCounts(plain))
+      }
+    }
+
+    AsyncFunction("getSearchAssets") { (query: SearchQuery, offset: Int, limit: Int, promise: Promise) in
+      let plain = WordQuery(query)
+      DispatchQueue.global(qos: .userInitiated).async {
+        promise.resolve(Engine.shared.searchAssets(plain, offset: offset, limit: limit))
       }
     }
 

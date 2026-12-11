@@ -1,6 +1,6 @@
 /**
- * Types for the Bin Bunny photo module. The contract was frozen on 2026-12-11
- * (docs/DECISIONS.md). Every change to it costs a cloud build.
+ * Types for the Bin Bunny photo module. The contract was frozen on 2026-12-11, and word search
+ * was added the same day (docs/DECISIONS.md). Every change to it costs a cloud build.
  */
 
 export type Access = 'notDetermined' | 'denied' | 'restricted' | 'limited' | 'full';
@@ -26,6 +26,30 @@ export type Pack = {
 };
 
 export type LibrarySummary = { photos: number; screenshots: number };
+
+/**
+ * One word search. A photo matches when any part matches. Safety rails always apply.
+ * The words and what each one searches live in src/features/search/words.ts.
+ */
+export type SearchQuery = {
+  /** Classifier labels, as `getSupportedLabels()` lists them. */
+  labels?: string[];
+  /** A label counts at this confidence or more, 0 to 1. Default 0.35. */
+  minConfidence?: number;
+  /** Flags the scan saved: text words (TextFlags in Search.swift) and signal flags. */
+  flags?: string[];
+  /** Photos taken on today's date in an earlier year. */
+  onThisDay?: boolean;
+  /** Leave out photos newer than this. Default 0. */
+  minAgeDays?: number;
+};
+
+export type SearchCount = {
+  count: number;
+  bytes: number;
+  /** Up to four newest photos, for previews. */
+  sampleIds: string[];
+};
 
 export type ScanState = { scanned: number; total: number; running: boolean };
 

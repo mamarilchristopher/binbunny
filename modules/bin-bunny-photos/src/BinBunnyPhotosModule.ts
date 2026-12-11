@@ -8,6 +8,8 @@ import type {
   LibrarySummary,
   Pack,
   ScanState,
+  SearchCount,
+  SearchQuery,
   TrashResult,
 } from './BinBunnyPhotos.types';
 
@@ -27,6 +29,10 @@ declare class BinBunnyPhotosModule extends NativeModule<BinBunnyPhotosModuleEven
   /** The only way the app deletes. iOS shows its own confirmation; photos go to Recently Deleted. */
   trashAssets(assetIds: string[]): Promise<TrashResult>;
   getSupportedLabels(): Promise<string[]>;
+  /** One result per query, in the same order. */
+  getSearchCounts(queries: SearchQuery[]): Promise<SearchCount[]>;
+  /** Newest first. */
+  getSearchAssets(query: SearchQuery, offset: number, limit: number): Promise<Asset[]>;
 }
 
 /**
