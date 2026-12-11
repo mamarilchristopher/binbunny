@@ -1,6 +1,7 @@
 /**
  * Types for the Bin Bunny photo module. The contract was frozen on 2026-12-11, and word search
- * was added the same day (docs/DECISIONS.md). Every change to it costs a cloud build.
+ * was added the same day with Chris's approval (docs/DECISIONS.md, 53). Every change to it costs a
+ * cloud build.
  */
 
 export type Access = 'notDetermined' | 'denied' | 'restricted' | 'limited' | 'full';
