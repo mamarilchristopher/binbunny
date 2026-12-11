@@ -1,8 +1,8 @@
 import ExpoModulesCore
 import Photos
 
-/// The Bin Bunny photo module. Contract (frozen 2026-12-11, word search added the same day;
-/// see docs/DECISIONS.md):
+/// The Bin Bunny photo module. Contract (frozen 2026-12-11; word search and getStats added the
+/// same day with Chris's approval, decisions 53 and 64 in docs/DECISIONS.md):
 ///
 ///   getAccess(): Access
 ///   requestAccess(): Promise<Access>
@@ -18,6 +18,7 @@ import Photos
 ///   getSupportedLabels(): Promise<string[]>
 ///   getSearchCounts(queries): Promise<{ count, bytes, sampleIds }[]>   added 2026-12-11
 ///   getSearchAssets(query, offset, limit): Promise<Asset[]>             added 2026-12-11
+///   getStats(): Promise<{ firstPhotos, firstCountedAt, photosNow, clearedCount, clearedBytes }>   added 2026-12-11
 ///   events: onScanProgress { scanned, total }, onPacksChanged {}, onLog { level, message }
 public class BinBunnyPhotosModule: Module {
   public func definition() -> ModuleDefinition {
@@ -131,6 +132,12 @@ public class BinBunnyPhotosModule: Module {
       let plain = WordQuery(query)
       DispatchQueue.global(qos: .userInitiated).async {
         promise.resolve(Engine.shared.searchAssets(plain, offset: offset, limit: limit))
+      }
+    }
+
+    AsyncFunction("getStats") { (promise: Promise) in
+      DispatchQueue.global(qos: .userInitiated).async {
+        promise.resolve(Engine.shared.stats())
       }
     }
 

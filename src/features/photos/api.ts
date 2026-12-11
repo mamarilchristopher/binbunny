@@ -22,5 +22,6 @@ export type PhotosApi = Pick<
   | 'getSupportedLabels'
   | 'getSearchCounts'
   | 'getSearchAssets'
+  | 'getStats'
   | 'addListener'
 >;

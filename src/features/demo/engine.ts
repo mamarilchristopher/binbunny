@@ -8,6 +8,7 @@ import type {
   ScanState,
   SearchCount,
   SearchQuery,
+  Stats,
   TrashResult,
 } from '@modules/bin-bunny-photos';
 import type { EventSubscription } from 'expo';
@@ -119,6 +120,9 @@ export class DemoPhotos implements PhotosApi {
   private timer: ReturnType<typeof setInterval> | null = null;
   private ticks = 0;
   private trashed = new Set<string>();
+  /** Library size at the first full-access metadata pass, as the phone records it once. */
+  private firstPhotos: number | null = null;
+  private firstCountedAt: number | null = null;
   private decisions = new Map<string, Decision>();
   private listeners = new Map<string, Set<Listener>>();
 
@@ -216,6 +220,10 @@ export class DemoPhotos implements PhotosApi {
     // The metadata pass: screenshots show up first, before recognition reaches them.
     setTimeout(() => {
       this.metadataDone = true;
+      if (this.firstPhotos === null && this.access === 'full') {
+        this.firstPhotos = LIBRARY_PHOTOS;
+        this.firstCountedAt = Date.now();
+      }
       this.emit('onPacksChanged', {});
     }, 600);
     const step = Math.ceil(this.total / (SCAN_MS / TICK_MS));
@@ -307,6 +315,17 @@ export class DemoPhotos implements PhotosApi {
     allowed.forEach((id) => this.trashed.add(id));
     this.emit('onPacksChanged', {});
     return { status: 'deleted', count: allowed.length };
+  }
+
+  async getStats(): Promise<Stats> {
+    const cleared = this.library.filter((asset) => this.trashed.has(asset.id));
+    return {
+      firstPhotos: this.firstPhotos,
+      firstCountedAt: this.firstCountedAt,
+      photosNow: this.access === 'full' || this.access === 'limited' ? (await this.getLibrarySummary()).photos : 0,
+      clearedCount: cleared.length,
+      clearedBytes: cleared.reduce((sum, asset) => sum + asset.bytes, 0),
+    };
   }
 
   async getSupportedLabels(): Promise<string[]> {

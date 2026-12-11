@@ -31,3 +31,8 @@ export function thumbnailSource(assetId: string): ImageSource | ImageRequireSour
 export function hasSearch(module: PhotosApi | null): module is PhotosApi {
   return typeof module?.getSearchCounts === 'function' && typeof module?.getSearchAssets === 'function';
 }
+
+/** True when the installed build can report since-install numbers. */
+export function hasStats(module: PhotosApi | null): module is PhotosApi {
+  return typeof module?.getStats === 'function';
+}

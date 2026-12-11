@@ -10,6 +10,7 @@ import type {
   ScanState,
   SearchCount,
   SearchQuery,
+  Stats,
   TrashResult,
 } from './BinBunnyPhotos.types';
 
@@ -33,6 +34,8 @@ declare class BinBunnyPhotosModule extends NativeModule<BinBunnyPhotosModuleEven
   getSearchCounts(queries: SearchQuery[]): Promise<SearchCount[]>;
   /** Newest first. */
   getSearchAssets(query: SearchQuery, offset: number, limit: number): Promise<Asset[]>;
+  /** Since-install numbers for sharing. Added 2026-12-11 with Chris's approval (decision 64). */
+  getStats(): Promise<Stats>;
 }
 
 /**

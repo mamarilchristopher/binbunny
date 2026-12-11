@@ -740,6 +740,16 @@ final class IndexStore: @unchecked Sendable {
     }
   }
 
+  /// Every photo cleared since install, and their bytes.
+  func clearTotals() -> (count: Int, bytes: Int64) {
+    queue.sync {
+      let rows = (try? queryRaw(
+        "SELECT COALESCE(SUM(count), 0), COALESCE(SUM(bytes), 0) FROM clears;"
+      ) { (Int($0.int(0)), $0.int(1)) }) ?? []
+      return rows.first ?? (0, 0)
+    }
+  }
+
   // MARK: - Meta
 
   func metaValue(_ key: String) -> String? {

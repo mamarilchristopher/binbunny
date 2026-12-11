@@ -45,6 +45,18 @@ export type SearchQuery = {
   minAgeDays?: number;
 };
 
+/** Numbers for sharing. Counts only; nothing about any photo. */
+export type Stats = {
+  /** Photos in the library at the first full scan with full access. Null until then. */
+  firstPhotos: number | null;
+  /** When that count was taken, in milliseconds since 1970. */
+  firstCountedAt: number | null;
+  photosNow: number;
+  /** Photos Bin Bunny sent to Recently Deleted since install, and their bytes. */
+  clearedCount: number;
+  clearedBytes: number;
+};
+
 export type SearchCount = {
   count: number;
   bytes: number;
