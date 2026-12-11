@@ -20,3 +20,10 @@ export function formatBytes(bytes: number): string {
 export function photos(count: number): string {
   return `${formatCount(count)} ${count === 1 ? 'photo' : 'photos'}`;
 }
+
+const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+/** Milliseconds since 1970 as "Mar 12, 2024". */
+export function formatDate(ms: number): string {
+  return dateFormat.format(new Date(ms));
+}

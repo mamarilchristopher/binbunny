@@ -1,8 +1,8 @@
 import ExpoModulesCore
 import Photos
 
-/// The Bin Bunny photo module. Contract (frozen 2026-12-11; word search and getStats added the
-/// same day with Chris's approval, decisions 53 and 64 in docs/DECISIONS.md):
+/// The Bin Bunny photo module. Contract (frozen 2026-12-11; word search, getStats, fetch and the
+/// stash added the same day with Chris's approval, decisions 53, 64 and 75 in docs/DECISIONS.md):
 ///
 ///   getAccess(): Access
 ///   requestAccess(): Promise<Access>
@@ -19,6 +19,10 @@ import Photos
 ///   getSearchCounts(queries): Promise<{ count, bytes, sampleIds }[]>   added 2026-12-11
 ///   getSearchAssets(query, offset, limit): Promise<Asset[]>             added 2026-12-11
 ///   getStats(): Promise<{ firstPhotos, firstCountedAt, photosNow, clearedCount, clearedBytes }>   added 2026-12-11
+///   listFeedable(beforeId, beforeCreatedAt, limit): Promise<Asset[]>    added 2026-12-11 (fetch)
+///   listKept(offset, limit): Promise<{ total, assets }>                  added 2026-12-11 (the stash)
+///   getFetchBest(): Promise<number>                                      added 2026-12-11
+///   saveFetchScore(score): Promise<{ best, isNewBest }>                  added 2026-12-11
 ///   events: onScanProgress { scanned, total }, onPacksChanged {}, onLog { level, message }
 public class BinBunnyPhotosModule: Module {
   public func definition() -> ModuleDefinition {
@@ -138,6 +142,30 @@ public class BinBunnyPhotosModule: Module {
     AsyncFunction("getStats") { (promise: Promise) in
       DispatchQueue.global(qos: .userInitiated).async {
         promise.resolve(Engine.shared.stats())
+      }
+    }
+
+    AsyncFunction("listFeedable") { (beforeId: String?, beforeCreatedAt: Double?, limit: Int, promise: Promise) in
+      DispatchQueue.global(qos: .userInitiated).async {
+        promise.resolve(Engine.shared.feedable(beforeId: beforeId, beforeCreatedAt: beforeCreatedAt, limit: limit))
+      }
+    }
+
+    AsyncFunction("listKept") { (offset: Int, limit: Int, promise: Promise) in
+      DispatchQueue.global(qos: .userInitiated).async {
+        promise.resolve(Engine.shared.kept(offset: offset, limit: limit))
+      }
+    }
+
+    AsyncFunction("getFetchBest") { (promise: Promise) in
+      DispatchQueue.global(qos: .userInitiated).async {
+        promise.resolve(Engine.shared.fetchBest())
+      }
+    }
+
+    AsyncFunction("saveFetchScore") { (score: Int, promise: Promise) in
+      DispatchQueue.global(qos: .userInitiated).async {
+        promise.resolve(Engine.shared.saveFetchScore(max(0, score)))
       }
     }
 

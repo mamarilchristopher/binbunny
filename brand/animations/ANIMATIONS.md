@@ -8,7 +8,7 @@ Added 11 December 2026, at Chris's request: `munch-carrot` and `shred-munch-loop
 
 Also added 11 December 2026: `rummaging-loop`, from Chris's pose reference and approved from a preview. The app shows "rummaging" where it said "sniffing", so this loop replaces `sniffing-loop` on Scan. Its still for Reduce Motion is `assets/mascot/bin-bunny-rummaging-512.png`, the loop's first frame cropped to the mascot's box. `sniffing-loop` and its still stay in the folder but are no longer in the app.
 
-Drafted 11 December 2026 for a play-fetch mode, waiting for Chris's OK: `fetch-catch` (a left swipe feeds a photo) and `sad-keep` (a right swipe keeps it). Both start and end on idle's first frame, pixel for pixel, so they can restart on every swipe. Not rendered into the app yet.
+Added 11 December 2026 for Play fetch, approved by Chris: `fetch-catch` (a left swipe feeds a photo) and `sad-keep` (a right swipe keeps it). Both start and end on idle's first frame, pixel for pixel, so they can restart on every swipe. In the app as `assets/mascot/anim/bin-bunny-fetch-catch-transparent.webp` and `bin-bunny-sad-keep-transparent.webp`, played by `FetchBunny`. Reduce Motion stills: `bin-bunny-fetch-512.png` (t = 0.56 s), `bin-bunny-sad-512.png` (t = 0.95 s) and `bin-bunny-idle-clip-512.png` (idle at 0 s), all cut the same way as the rummaging still, so they line up with each other.
 
 ## The set
 
@@ -26,8 +26,8 @@ Drafted 11 December 2026 for a play-fetch mode, waiting for Chris's OK: `fetch-c
 | `munch-carrot` | One-shot | 3.0 s | Inside `shred-munch-loop`. Spots a carrot in the bin, dives for it, four quick bites, tosses the leaves back in | Full | Idle |
 | `shred-munch-loop` | Loop | 6.5 s | Cleared, only after iOS confirms the delete: `shredding` then `munch-carrot`, round and round | Idle | Idle |
 | `rummaging-loop` | Loop | 3.6 s | Scan, in place of `sniffing-loop`. Head down in the bin, tail up, back feet kicking, clutter flung out; then a hop out, a flip and a head-first dive back in | Tail up | Tail up |
-| `fetch-catch` | One-shot | 1.0 s | Drafted for a play-fetch mode, not in the app. A mini carrot flies up from the photo, Bin Bunny catches it in its mouth and eats it in two quick chomps | Idle | Idle |
-| `sad-keep` | One-shot | 1.6 s | Drafted for a play-fetch mode, not in the app. After a keep: ears droop, worried brows, a small frown, a tear and a sigh, then it perks back up | Idle | Idle |
+| `fetch-catch` | One-shot | 1.0 s | Play fetch, on every feed. A mini carrot flies up from the photo, Bin Bunny catches it in its mouth and eats it in two quick chomps | Idle | Idle |
+| `sad-keep` | One-shot | 1.6 s | Play fetch, on every keep. After a keep: ears droop, worried brows, a small frown, a tear and a sigh, then it perks back up | Idle | Idle |
 
 ## What chains cleanly
 

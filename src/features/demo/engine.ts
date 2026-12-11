@@ -3,6 +3,8 @@ import type {
   Asset,
   BinBunnyPhotosModuleEvents,
   Decision,
+  FetchScore,
+  KeptPage,
   LibrarySummary,
   Pack,
   ScanState,
@@ -32,6 +34,8 @@ const LIMITED_PHOTOS = 140;
 const LIMITED_SCREENSHOTS = 36;
 const SCAN_MS = 9_000;
 const TICK_MS = 150;
+/** Fetch leaves out the last 7 days, as Engine.fetchMinAgeDays does. */
+const FETCH_MIN_AGE_DAYS = 7;
 
 /** Minimum age per pack, as in PackRules.swift, so sample dates pass the same filters. */
 const MIN_AGE_DAYS: Record<string, number> = {
@@ -123,7 +127,9 @@ export class DemoPhotos implements PhotosApi {
   /** Library size at the first full-access metadata pass, as the phone records it once. */
   private firstPhotos: number | null = null;
   private firstCountedAt: number | null = null;
+  /** In the order they were made, so the stash can list the latest first. */
   private decisions = new Map<string, Decision>();
+  private fetchBest = 0;
   private listeners = new Map<string, Set<Listener>>();
 
   constructor(private readonly usageText: string) {}
@@ -288,8 +294,9 @@ export class DemoPhotos implements PhotosApi {
   }
 
   async setDecision(assetId: string, decision: Decision | null): Promise<void> {
+    // Deleting first moves a changed decision to the end, like a new decided_at on the phone.
+    this.decisions.delete(assetId);
     if (decision) this.decisions.set(assetId, decision);
-    else this.decisions.delete(assetId);
     this.emit('onPacksChanged', {});
   }
 
@@ -379,8 +386,57 @@ export class DemoPhotos implements PhotosApi {
   async getSearchAssets(query: SearchQuery, offset: number, limit: number): Promise<Asset[]> {
     return this.searchMembers(query).slice(offset, offset + limit).map(toAsset);
   }
+
+  // ---- fetch and the stash ----
+
+  /** Same rules as IndexStore.feedableAssets: rails on, older than 7 days, not kept, newest first. */
+  private feedable(): DemoAsset[] {
+    const cutoff = Date.now() - FETCH_MIN_AGE_DAYS * DAY;
+    return this.visible()
+      .filter((asset) => {
+        if (this.decisions.has(asset.id) || asset.createdAt > cutoff) return false;
+        return this.scannedYet(asset) || (asset.screenshot && this.metadataDone);
+      })
+      .sort(newestFirst);
+  }
+
+  async listFeedable(beforeId: string | null, beforeCreatedAt: number | null, limit: number): Promise<Asset[]> {
+    let members = this.feedable();
+    if (beforeId !== null) {
+      const at = this.library.find((asset) => asset.id === beforeId)?.createdAt ?? beforeCreatedAt;
+      if (at !== null) {
+        members = members.filter((asset) => asset.createdAt < at || (asset.createdAt === at && asset.id < beforeId));
+      }
+    }
+    return members.slice(0, limit).map(toAsset);
+  }
+
+  async listKept(offset: number, limit: number): Promise<KeptPage> {
+    const kept: DemoAsset[] = [];
+    for (const [id, decision] of this.decisions) {
+      const asset = this.library.find((item) => item.id === id);
+      if (decision === 'keep' && asset && !this.trashed.has(id)) kept.unshift(asset);
+    }
+    return { total: kept.length, assets: kept.slice(offset, offset + limit).map(toAsset) };
+  }
+
+  async getFetchBest(): Promise<number> {
+    return this.fetchBest;
+  }
+
+  async saveFetchScore(score: number): Promise<FetchScore> {
+    const isNewBest = score > this.fetchBest;
+    if (isNewBest) this.fetchBest = score;
+    return { best: this.fetchBest, isNewBest };
+  }
 }
 
 function toAsset({ id, createdAt, width, height, bytes }: DemoAsset): Asset {
   return { id, createdAt, width, height, bytes };
+}
+
+/** Newest first; ties by id, highest first, like ORDER BY created_at DESC, id DESC. */
+function newestFirst(a: DemoAsset, b: DemoAsset): number {
+  if (b.createdAt !== a.createdAt) return b.createdAt - a.createdAt;
+  return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
 }

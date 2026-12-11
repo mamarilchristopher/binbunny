@@ -1,10 +1,11 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { BackButton } from '@/components/BackButton';
 import { PrimaryButton, SecondaryButton, TextButton } from '@/components/Button';
-import { SearchIcon, ShareIcon } from '@/components/icons';
+import { ChevronRightIcon, SearchIcon, ShareIcon } from '@/components/icons';
 import { InfoBanner } from '@/components/InfoBanner';
 import { MissingModule } from '@/components/MissingModule';
 import { PackRow } from '@/components/PackRow';
@@ -12,20 +13,24 @@ import { Screen } from '@/components/Screen';
 import { SpeechBubble } from '@/components/SpeechBubble';
 import { type } from '@/components/typography';
 import { WordChip } from '@/components/WordChip';
+import { useFetchInfo } from '@/features/fetch/useFetchInfo';
 import { usePacks } from '@/features/packs/usePacks';
-import { hasSearch, photosModule, type Pack, type Stats } from '@/features/photos/photos';
+import { hasFetch, hasSearch, photosModule, type Pack, type Stats } from '@/features/photos/photos';
 import { useScanState } from '@/features/scan/useScanState';
 import { useWordCounts } from '@/features/search/useWordCounts';
 import { allWords, type Word } from '@/features/search/words';
 import { packQueue, useSession, type Session } from '@/features/session/session';
 import { usePicks } from '@/features/session/usePicks';
 import { useStats } from '@/features/session/useStats';
-import { formatBytes, formatCount } from '@/lib/format';
+import { formatBytes, formatCount, photos } from '@/lib/format';
 import { canvas } from '@/theme/extras';
 import { border, colors, fonts, radius } from '@/theme/theme';
 
 /** Word chips shown on the report; the search screen shows them all. */
 const TOP_WORDS = 6;
+
+/** Bin Bunny with a mini carrot, for the Play fetch card. */
+const FETCH_ART = require('@/assets/mascot/bin-bunny-fetch-512.png');
 
 /** Since-install numbers are worth showing once something was cleared and the first count exists. */
 function sinceInstall(stats: Stats | null): (Stats & { firstPhotos: number }) | null {
@@ -68,6 +73,7 @@ export default function Report() {
     .sort((a, b) => (counts.get(b.id)?.count ?? 0) - (counts.get(a.id)?.count ?? 0))
     .slice(0, TOP_WORDS);
   const openWord = (word: Word) => router.push({ pathname: '/word/[id]', params: { id: word.id } });
+  const fetchInfo = useFetchInfo();
 
   if (!photosModule) {
     return <MissingModule />;
@@ -158,6 +164,26 @@ export default function Report() {
         </View>
       ) : null}
 
+      {hasFetch(photosModule) ? (
+        <Pressable
+          onPress={() => router.push('/fetch')}
+          accessibilityRole="button"
+          accessibilityLabel={
+            fetchInfo.best ? `Play fetch. Best score ${formatCount(fetchInfo.best)}` : 'Play fetch'
+          }
+          accessibilityHint="Clear photos one at a time. Swipe left to feed, right to keep."
+          style={({ pressed }) => [styles.fetchCard, pressed && styles.pressed]}
+        >
+          <Image source={FETCH_ART} style={styles.fetchArt} contentFit="contain" />
+          <View style={styles.fetchText}>
+            <Text style={styles.fetchTitle}>Play fetch</Text>
+            <Text style={type.bodySmall}>Clear photos one at a time with Bin Bunny. Swipe left to feed, right to keep.</Text>
+            {fetchInfo.best ? <Text style={type.strong}>Best: {formatCount(fetchInfo.best)}</Text> : null}
+          </View>
+          <ChevronRightIcon />
+        </Pressable>
+      ) : null}
+
       {hasSearch(photosModule) ? (
         <>
           <Text style={[type.sectionLabel, styles.section]}>Search by word</Text>
@@ -224,6 +250,24 @@ export default function Report() {
         </>
       ) : null}
 
+      {hasFetch(photosModule) ? (
+        <Pressable
+          onPress={() => router.push('/stash')}
+          accessibilityRole="button"
+          accessibilityLabel="Your stash"
+          accessibilityHint="Photos you kept. Take some out so they can show up again."
+          style={({ pressed }) => [styles.stashRow, styles.section, pressed && styles.pressed]}
+        >
+          <View style={styles.fetchText}>
+            <Text style={type.rowTitle}>Your stash</Text>
+            <Text style={type.secondary}>
+              {fetchInfo.stashed === null ? 'Photos you kept' : `${photos(fetchInfo.stashed)} kept safe`}
+            </Text>
+          </View>
+          <ChevronRightIcon />
+        </Pressable>
+      ) : null}
+
       {!scan.done ? (
         <TextButton label="Watch me rummage" onPress={() => router.push('/scan')} />
       ) : null}
@@ -270,4 +314,29 @@ const styles = StyleSheet.create({
   searchPlaceholder: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.slate },
   pressed: { opacity: 0.85 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  fetchCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: radius.card,
+    backgroundColor: colors.paper,
+    borderWidth: border.width,
+    borderColor: border.color,
+  },
+  fetchArt: { width: 72, height: 72 },
+  fetchText: { flex: 1, gap: 2 },
+  fetchTitle: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, color: colors.ink },
+  stashRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 60,
+    paddingHorizontal: 14,
+    borderRadius: radius.row,
+    backgroundColor: colors.paper,
+    borderWidth: border.width,
+    borderColor: border.color,
+  },
 });
