@@ -7,6 +7,12 @@ import type { Pack } from '@/features/photos/photos';
  * memory only, so a new session starts fresh. Counts only, never photos. ("Snack" is what the
  * app calls a pack; code keeps the name pack.)
  */
+/**
+ * One line on the session receipt: a snack (`pack:<id>`), a searched word (`word:<id>`) or
+ * Play fetch (`fetch`), with how many of its photos were munched this session.
+ */
+export type ReceiptLine = { key: string; label: string; count: number };
+
 export type Session = {
   /** Skipped pack ids, oldest first. Skipped packs go to the back of the queue. */
   skipped: string[];
@@ -17,9 +23,20 @@ export type Session = {
   picked: string[];
   clearedCount: number;
   clearedBytes: number;
+  /** What was munched, line by line, in the order first fed. For the session receipt. */
+  lines: ReceiptLine[];
+  /** When the app opened, in milliseconds since 1970. Printed on the receipt. */
+  startedAt: number;
 };
 
-let session: Session = { skipped: [], picked: [], clearedCount: 0, clearedBytes: 0 };
+let session: Session = {
+  skipped: [],
+  picked: [],
+  clearedCount: 0,
+  clearedBytes: 0,
+  lines: [],
+  startedAt: Date.now(),
+};
 const listeners = new Set<() => void>();
 
 function update(next: Session) {
@@ -70,9 +87,29 @@ export function clearPicks() {
   if (session.picked.length > 0) update({ ...session, picked: [] });
 }
 
-/** Adds a confirmed clear to this session's totals. */
-export function recordClear(count: number, bytes: number) {
-  update({ ...session, clearedCount: session.clearedCount + count, clearedBytes: session.clearedBytes + bytes });
+/**
+ * Adds a confirmed clear to this session's totals, and its lines to the receipt. Lines with
+ * the same key add up; the counts given should add up to `count`.
+ */
+export function recordClear(count: number, bytes: number, lines: ReceiptLine[] = []) {
+  const merged = session.lines.map((line) => ({ ...line }));
+  for (const line of lines) {
+    if (line.count <= 0) continue;
+    const existing = merged.find((item) => item.key === line.key);
+    if (existing) existing.count += line.count;
+    else merged.push({ ...line });
+  }
+  update({
+    ...session,
+    clearedCount: session.clearedCount + count,
+    clearedBytes: session.clearedBytes + bytes,
+    lines: merged,
+  });
+}
+
+/** Snacks eaten this session: snack lines on the receipt. */
+export function snacksEatenThisSession(lines: ReceiptLine[] = session.lines): number {
+  return lines.filter((line) => line.key.startsWith('pack:')).length;
 }
 
 /** Picked snacks that still have photos, in the order ticked. */

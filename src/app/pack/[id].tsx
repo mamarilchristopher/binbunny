@@ -112,7 +112,9 @@ export default function ReviewPack() {
       const result = await module.trashAssets(ids);
       logFromApp('info', `Feed ${ids.length}: ${result.status}, ${result.count} deleted`);
       if (result.status === 'deleted') {
-        recordClear(result.count, clearedBytes(bytes, ids.length, result.count));
+        recordClear(result.count, clearedBytes(bytes, ids.length, result.count), [
+          { key: `pack:${packId}`, label: info.name, count: result.count },
+        ]);
         // A picked snack leaves the picks once it is cleared.
         unpick(packId);
         router.replace({

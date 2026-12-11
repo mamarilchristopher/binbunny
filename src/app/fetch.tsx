@@ -169,7 +169,7 @@ export default function PlayFetch() {
       logFromApp('info', `Fetch feed ${ids.length}: ${outcome.status}, ${outcome.count} deleted`);
       if (outcome.status === 'deleted') {
         const batchBytes = clearedBytes(bytes, ids.length, outcome.count);
-        recordClear(outcome.count, batchBytes);
+        recordClear(outcome.count, batchBytes, [{ key: 'fetch', label: 'Play fetch', count: outcome.count }]);
         const score = fed.count + outcome.count;
         setFed({ count: score, bytes: fed.bytes + batchBytes });
         setToFeed((current) => current.filter((asset) => !ids.includes(asset.id)));
