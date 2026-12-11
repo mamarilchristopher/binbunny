@@ -28,7 +28,7 @@ const LOOPS: Record<RestState, ImageRequireSource> = {
   hungry: require('@/assets/mascot/anim/bin-bunny-hungry-loop-transparent.webp'),
   full: require('@/assets/mascot/anim/bin-bunny-full-loop-transparent.webp'),
   asleep: require('@/assets/mascot/anim/bin-bunny-asleep-loop-transparent.webp'),
-  // Lying back in the bin belly up after the carrot feast (carrot easter egg, decision 80).
+  // Lying back in the bin belly up after the carrot feast (carrot easter egg, decision 82).
   lounging: require('@/assets/mascot/anim/bin-bunny-lounging-loop-transparent.webp'),
 };
 
@@ -44,7 +44,7 @@ type OneShotClip = {
 // One-shots play once, then hand over to the loop they end on.
 const ONE_SHOTS: Record<OneShot, OneShotClip> = {
   hello: { source: require('@/assets/mascot/anim/bin-bunny-hello-transparent.webp'), ms: 2300, then: 'idle' },
-  // Carrot easter egg (decision 80): paws clasped, carrot eyes, three hops. Plays once when carrot
+  // Carrot easter egg (decision 82): paws clasped, carrot eyes, three hops. Plays once when carrot
   // photos turn up and again on a tap, never on a timer (Chris: keep it rare and short).
   begging: {
     source: require('@/assets/mascot/anim/bin-bunny-beg-carrots-transparent.webp'),

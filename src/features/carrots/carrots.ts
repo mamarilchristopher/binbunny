@@ -5,7 +5,7 @@ import { SEARCH_MIN_AGE_DAYS, type Word } from '@/features/search/words';
 import { useWordCounts } from '@/features/search/useWordCounts';
 
 /**
- * The carrot easter egg (Chris, 2026-12-11; docs/DECISIONS.md, 80). Photos the phone's own scan
+ * The carrot easter egg (Chris, 2026-12-11; docs/DECISIONS.md, 82). Photos the phone's own scan
  * labels "carrot" become the Carrot snack, pinned at the top of the haul, and Bin Bunny begs for
  * them. It is a word search under the hood, with the same safety rails and the same last-week
  * rule, so it needs nothing new from the Swift module. "carrot" is in the published label list

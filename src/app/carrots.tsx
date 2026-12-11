@@ -28,7 +28,7 @@ const MESSAGES: Record<Exclude<TrashStatus, 'deleted'>, string> = {
 };
 
 /**
- * Review the Carrot snack (the carrot easter egg, decision 80). Works like any snack: every photo
+ * Review the Carrot snack (the carrot easter egg, decision 82). Works like any snack: every photo
  * starts selected and a tap keeps one, which puts it in the stash so it doesn't come back. Feeding
  * goes through iOS's own confirmation, and Cleared plays the carrot feast.
  */
