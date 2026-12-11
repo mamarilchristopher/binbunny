@@ -3,7 +3,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CheckIcon } from '@/components/icons';
-import { thumbnailUri } from '@/features/photos/photos';
+import { thumbnailSource } from '@/features/photos/photos';
 import { canvas } from '@/theme/extras';
 import { border, colors, fonts, radius } from '@/theme/theme';
 
@@ -17,13 +17,13 @@ type Props = {
 };
 
 /**
- * A square photo from the library. The image comes from a `ph://` address, loaded on the
- * phone and cached in memory only.
+ * A square photo from the library. On the phone the image comes from a `ph://` address,
+ * loaded on the phone and cached in memory only. The browser demo shows a drawn sample.
  */
 export const PhotoTile = memo(function PhotoTile({ id, size, kept = false, selectable = false, onToggle }: Props) {
   const image = (
     <Image
-      source={{ uri: thumbnailUri(id) }}
+      source={thumbnailSource(id)}
       recyclingKey={id}
       cachePolicy="memory"
       contentFit="cover"

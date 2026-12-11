@@ -37,6 +37,15 @@ Phones: the iPhone 16 Pro Max that stays on iOS 18, and an iPhone 17 Pro Max on 
 6. Safety rails: favourite a photo from a pack in Photos, add another to an album. Both leave the pack.
 7. Done when: one pack is cleared into Recently Deleted on the iOS 18 phone and on the iOS 26 phone.
 
+## Mascot clips (any milestone build)
+
+1. Welcome: Bin Bunny pops out of the bin and waves once, then breathes in a loop. No box or dark edge shows around the clip.
+2. Scan: Bin Bunny sniffs while the scan runs, then turns hungry when it finishes. The change does not jump.
+3. Cleared: the shred plays once, ends on the Full pose, and the numbers fade in as the face changes.
+4. Settings > Accessibility > Motion > Reduce Motion on: every screen shows a still pose and the shred is skipped.
+5. Lock the phone on the Scan screen for a minute, then come back: the loop is still playing.
+6. Note anything that stutters or plays too fast or slow in `docs/BUILDLOG.md`.
+
 ## Gate: precision
 
 Follow "Measuring precision" in `01-build-handoff.md`: 200 photos per pack (or all), on at least five real libraries. A pack ships at 95% or more on its worst library.

@@ -48,3 +48,28 @@ Decisions made during the build, newest last. Dates are Manila time. The fixed p
 | 35 | `PHPhotoLibraryPreventAutomaticLimitedAccessAlert` is on. Limited access shows the explainer with Settings and a "Continue with the photos I picked" button | The app explains limited access itself |
 | 36 | The Cleared screen leaves out the streak and daily-clears tiles | Those belong to M4 and M5 |
 | 37 | Dev tools (logs, scan controls, label list, the M1 photo grid) show only in development builds | No Xcode debugger in this setup |
+
+### Browser demo (2026-12-11)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 38 | A browser demo of M0 to M3 runs on drawn sample photos (docs/DEMO.md). It lives in `.web.ts` files only, so the stand-in engine and the sample images never ship in the iPhone app | Chris asked to see a working prototype while the Apple Developer membership waits for approval. Expo Go for SDK 58 is not in the App Store yet |
+| 39 | The demo's stand-in engine has the same functions and events as the Swift module. The scan is a timer and deleting only hides photos on the page | The screens run unchanged, so the demo shows the real app flow |
+| 40 | The sample photos are drawn by a script from shapes and invented text. None comes from a real photo library | No real photos anywhere, and nothing to license |
+| 41 | The demo draws look-alikes of the iOS photo-access prompt, delete confirmation, share sheet and Settings, each with a note that iOS shows the real one | The page runs in a frame that blocks alert() and confirm(), and the notes make clear where iOS takes over in the app |
+| 42 | Web output is a single page (`web.output: single`) and async routes are off | The demo is one static page with relative paths. Async routes were web-only, so the iPhone build is unchanged |
+| 43 | New `+not-found` screen that sends any unknown address to the start screen | The demo opens at the hosting page's own address. On the phone it also catches unknown `binbunny://` links |
+| 44 | The Welcome and Cleared screens scroll | On short screens, or with larger iOS text sizes, their content ran under the buttons |
+
+
+### Animations (2026-12-11)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 45 | The mascot plays the brand's animated clips: transparent animated WebP, 720 px, from `brand/animations`. They play in expo-image, which the app already has, so no Lottie or video package was added. This replaces the small Reanimated sway from decision 33 | Chris supplied the clips and asked for them where they fit. WebP sits on any background with no visible box |
+| 46 | The clips decode with libwebp (`useAppleWebpCodec={false}`) instead of Apple's WebP decoder | expo-image's docs say Apple's decoder may blend animated images wrongly or play them at the wrong frame rate. To be checked on the phone |
+| 47 | Where each clip plays: Welcome plays `hello` once, then `idle-loop`. Scan plays `sniffing-loop`, then `hungry-loop` when the scan is done. Cleared plays `shredding` once, then `full-loop`. Photo access and the "make a new build" screen play `asleep-loop`. The small mascot beside speech bubbles plays the loop for its state | Matches the table in `brand/animations/ANIMATIONS.md` for the screens that exist in M0 to M3 |
+| 48 | `shredding` plays only on the Cleared screen, which opens after iOS confirms the delete. The count and size fade in at 2.6 s, when the clip's face changes to Full | Brand rule for the clip, and its timeline |
+| 49 | With Reduce Motion on, the mascot shows the still 512 px pose for its state and skips the one-shots. Cleared then shows its old static scraps. Loops stop when their screen is not in front or the app is in the background | Brand rules for the clips. Saves work while nothing is watching |
+| 50 | The clip view is 1.5 times the mascot's size and set back by a quarter of it on the left and 0.4 of it on top, so the mascot lands in the same spot as the still pose. The extra space may overlap nearby layout | Every clip shares one canvas, with the mascot's box at 66.7% of its width, 1/6 in and 4/15 down |
+| 51 | `celebrate` and `wake-up` are stored in `assets/mascot/anim` but not used yet. The MP4 copies and the showreel are not in the repo | Streaks and missed days come in M4. One format ships, and only clips the code loads are bundled into the app |
