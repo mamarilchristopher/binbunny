@@ -10,6 +10,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { startLogCollection } from '@/features/debug/logStore';
 import { demo } from '@/features/demo';
@@ -39,8 +40,9 @@ export default function RootLayout() {
     return null;
   }
 
+  // Gesture Handler needs a root view around the app, for the swipes in Play fetch.
   const app = (
-    <>
+    <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
@@ -49,8 +51,10 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="cleared" options={{ gestureEnabled: false }} />
+        {/* No edge swipe back in fetch: it would fight the card swipes and drop the waiting feeds. */}
+        <Stack.Screen name="fetch" options={{ gestureEnabled: false }} />
       </Stack>
-    </>
+    </GestureHandlerRootView>
   );
 
   // Only the browser demo has a frame (docs/DEMO.md). On the phone `demo` is null.

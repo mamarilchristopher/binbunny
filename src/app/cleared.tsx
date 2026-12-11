@@ -12,7 +12,7 @@ import { usePacks } from '@/features/packs/usePacks';
 import type { Pack } from '@/features/photos/photos';
 import { packQueue, skipPack, useSession } from '@/features/session/session';
 import { formatBytes, formatCount } from '@/lib/format';
-import { colors } from '@/theme/theme';
+import { colors, fonts } from '@/theme/theme';
 
 const SCRAPS = [
   { left: 44, top: 30, width: 26, height: 18, color: colors.paper, rotate: '-18deg' },
@@ -31,9 +31,20 @@ const NUMBERS_DELAY_MS = 2600;
  * with this session's and since-install totals, not here for one snack.
  */
 export default function Cleared() {
-  const params = useLocalSearchParams<{ count?: string; bytes?: string; packId?: string; wordId?: string }>();
-  // A clear from word search goes back to search; a snack clear offers the next snack.
+  const params = useLocalSearchParams<{
+    count?: string;
+    bytes?: string;
+    packId?: string;
+    wordId?: string;
+    fetchScore?: string;
+    fetchBest?: string;
+    newBest?: string;
+  }>();
+  // A clear from word search goes back to search; from fetch, it offers another game; a snack
+  // clear offers the next snack.
   const fromSearch = Boolean(params.wordId);
+  const fromFetch = Boolean(params.fetchScore);
+  const fetchScore = Number(params.fetchScore ?? 0);
   const count = Number(params.count ?? 0);
   const bytes = params.bytes ? Number(params.bytes) : null;
   // With Reduce Motion the still Full pose shows, with paper scraps drawn around it.
@@ -41,7 +52,7 @@ export default function Cleared() {
   const { packs, loading } = usePacks();
   const { skipped } = useSession();
   const queue = packQueue(packs, params.packId, skipped);
-  const upNext = fromSearch ? undefined : queue[0];
+  const upNext = fromSearch || fromFetch ? undefined : queue[0];
 
   const openPack = (pack: Pack) => router.replace({ pathname: '/pack/[id]', params: { id: pack.id } });
   const doneForNow = () => router.replace('/report');
@@ -51,14 +62,16 @@ export default function Cleared() {
       scroll
       footer={
         <>
-          {fromSearch ? (
+          {fromFetch ? (
+            <PrimaryButton label="Play fetch again" onPress={() => router.replace('/fetch')} />
+          ) : fromSearch ? (
             <PrimaryButton label="Search another word" onPress={() => router.replace('/search')} />
           ) : upNext || loading ? (
             <PrimaryButton label="Next snack" onPress={() => upNext && openPack(upNext)} disabled={!upNext} />
           ) : (
             <PrimaryButton label="Back to report" onPress={doneForNow} />
           )}
-          {fromSearch || upNext ? <TextButton label="Done for now" onPress={doneForNow} /> : null}
+          {fromFetch || fromSearch || upNext ? <TextButton label="Done for now" onPress={doneForNow} /> : null}
         </>
       }
     >
@@ -91,6 +104,13 @@ export default function Cleared() {
         {bytes ? (
           <Text style={[type.bodySmall, styles.center]}>{formatBytes(bytes)} frees up when the bin empties.</Text>
         ) : null}
+        {fromFetch ? (
+          <Text style={[styles.fetchScore, styles.center]}>
+            {params.newBest
+              ? `New fetch high score! ${formatCount(fetchScore)}`
+              : `Fetch score ${formatCount(fetchScore)}. Best: ${formatCount(Number(params.fetchBest ?? fetchScore))}`}
+          </Text>
+        ) : null}
       </Animated.View>
       {upNext ? (
         <Animated.View entering={FadeIn.delay(NUMBERS_DELAY_MS).duration(300)} style={styles.upNext}>
@@ -112,6 +132,7 @@ const styles = StyleSheet.create({
   // Room above the mascot for the cards that fall into the bin.
   stage: { height: 176, marginTop: 56, alignItems: 'center', justifyContent: 'center' },
   numbers: { gap: 4 },
+  fetchScore: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, color: colors.binBlue, marginTop: 6 },
   scrap: { position: 'absolute', borderWidth: 2, borderColor: colors.ink, borderRadius: 3 },
   center: { textAlign: 'center' },
   upNext: { gap: 6 },
