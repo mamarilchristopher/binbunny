@@ -63,7 +63,7 @@ export default function Scan() {
         <InfoBanner>Bin Bunny can only see the photos you picked. You can change this in Settings.</InfoBanner>
       ) : null}
 
-      <Text style={[type.sectionLabel, styles.section]}>Packs so far</Text>
+      <Text style={[type.sectionLabel, styles.section]}>Snacks so far</Text>
       {packs.length === 0 ? (
         <Text style={type.secondary}>Nothing yet. Screenshots show up first.</Text>
       ) : (

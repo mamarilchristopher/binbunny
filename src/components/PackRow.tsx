@@ -7,7 +7,7 @@ import type { Pack } from '@/features/photos/photos';
 import { formatBytes, photos } from '@/lib/format';
 import { border, colors, fonts, radius } from '@/theme/theme';
 
-/** A pack with its count, size and sample photos. Tapping opens the review grid. */
+/** A snack (pack) with its count, size and sample photos. Tapping opens the review grid. */
 export function PackRow({ pack, onPress }: { pack: Pack; onPress: (pack: Pack) => void }) {
   const info = packInfo(pack.id);
   return (
@@ -15,7 +15,7 @@ export function PackRow({ pack, onPress }: { pack: Pack; onPress: (pack: Pack) =
       onPress={() => onPress(pack)}
       accessibilityRole="button"
       accessibilityLabel={`${info.name}, ${photos(pack.count)}, ${formatBytes(pack.bytes)}`}
-      accessibilityHint="Opens the pack to review it"
+      accessibilityHint="Opens the snack to review it"
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={styles.top}>

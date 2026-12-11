@@ -12,10 +12,12 @@ import { SpeechBubble } from '@/components/SpeechBubble';
 import { type } from '@/components/typography';
 import { WordChip } from '@/components/WordChip';
 import { usePacks } from '@/features/packs/usePacks';
-import { hasSearch, photosModule, type Pack } from '@/features/photos/photos';
+import { hasSearch, photosModule, type Pack, type Stats } from '@/features/photos/photos';
 import { useScanState } from '@/features/scan/useScanState';
 import { useWordCounts } from '@/features/search/useWordCounts';
 import { allWords, type Word } from '@/features/search/words';
+import { packQueue, useSession, type Session } from '@/features/session/session';
+import { useStats } from '@/features/session/useStats';
 import { formatBytes, formatCount } from '@/lib/format';
 import { canvas } from '@/theme/extras';
 import { border, colors, fonts, radius } from '@/theme/theme';
@@ -23,10 +25,39 @@ import { border, colors, fonts, radius } from '@/theme/theme';
 /** Word chips shown on the report; the search screen shows them all. */
 const TOP_WORDS = 6;
 
-/** Screen 2, Junk report: total junk, the five biggest packs, and every other pack. */
+/** Since-install numbers are worth showing once something was cleared and the first count exists. */
+function sinceInstall(stats: Stats | null): (Stats & { firstPhotos: number }) | null {
+  return stats && stats.firstPhotos !== null && stats.clearedCount > 0
+    ? { ...stats, firstPhotos: stats.firstPhotos }
+    : null;
+}
+
+/**
+ * The share text, biggest story first: the library since install, then this session,
+ * then what the scan found. Numbers only. Never a photo.
+ */
+function shareMessage(stats: Stats | null, session: Session, junkCount: number): string {
+  const since = sinceInstall(stats);
+  if (since) {
+    return (
+      `With Bin Bunny my photo library went from ${formatCount(since.firstPhotos)} to ` +
+      `${formatCount(since.photosNow)} photos. ${formatCount(since.clearedCount)} junk photos shredded so far.`
+    );
+  }
+  if (session.clearedCount > 0) {
+    return `I just fed Bin Bunny ${formatCount(session.clearedCount)} junk photos.`;
+  }
+  return `Bin Bunny found ${formatCount(junkCount)} junk photos in my library.`;
+}
+
+/** Screen 2, Junk report: total junk, progress, the five biggest snacks, and every other snack. */
 export default function Report() {
   const scan = useScanState();
   const { packs, totalCount, totalBytes, loading } = usePacks();
+  const session = useSession();
+  const stats = useStats();
+  const since = sinceInstall(stats);
+  const next = packQueue(packs, undefined, session.skipped)[0];
   const words = useMemo(() => allWords(), []);
   const { counts } = useWordCounts(words);
   const topWords = words
@@ -44,11 +75,10 @@ export default function Report() {
   const openPack = (pack: Pack) => router.push({ pathname: '/pack/[id]', params: { id: pack.id } });
 
   async function shareNumbers() {
-    // Numbers only. Never a photo.
-    await Share.share({
-      message: `Bin Bunny found ${formatCount(totalCount)} junk photos in my library, in ${packs.length} packs.`,
-    });
+    await Share.share({ message: shareMessage(stats, session, totalCount) });
   }
+
+  const canShare = totalCount > 0 || session.clearedCount > 0 || since !== null;
 
   return (
     <Screen
@@ -56,15 +86,15 @@ export default function Report() {
       footer={
         <>
           <PrimaryButton
-            label="Start cleaning"
-            onPress={() => biggest[0] && openPack(biggest[0])}
-            disabled={biggest.length === 0}
+            label={session.clearedCount > 0 ? 'Keep cleaning' : 'Start cleaning'}
+            onPress={() => next && openPack(next)}
+            disabled={!next}
           />
           <SecondaryButton
             label="Share my numbers"
             icon={<ShareIcon />}
             onPress={shareNumbers}
-            disabled={totalCount === 0}
+            disabled={!canShare}
           />
           <Text style={[type.caption, styles.center]}>Numbers only. Sharing never includes a photo.</Text>
         </>
@@ -83,16 +113,37 @@ export default function Report() {
       <Text style={type.title}>Your junk report</Text>
       {!scan.done && scan.total > 0 ? (
         <InfoBanner>
-          {`Still sniffing: ${formatCount(scan.scanned)} of ${formatCount(scan.total)} checked. Packs grow as I go.`}
+          {`Still sniffing: ${formatCount(scan.scanned)} of ${formatCount(scan.total)} checked. More snacks turn up as I go.`}
         </InfoBanner>
       ) : null}
       <View style={styles.totalCard} accessible accessibilityLabel={`${formatCount(totalCount)} photos look like junk`}>
         <Text style={styles.totalNumber}>{formatCount(totalCount)}</Text>
         <Text style={styles.totalLabel}>photos look like junk</Text>
         <Text style={type.onInkMuted}>
-          About {formatBytes(totalBytes)} across {packs.length} {packs.length === 1 ? 'pack' : 'packs'}
+          About {formatBytes(totalBytes)} across {packs.length} {packs.length === 1 ? 'snack' : 'snacks'}
         </Text>
       </View>
+
+      {since || session.clearedCount > 0 ? (
+        <View style={styles.progressCard}>
+          <Text style={type.sectionLabel}>Shredded so far</Text>
+          {since ? (
+            <Text style={styles.progressBig}>
+              {`${formatCount(since.firstPhotos)} down to ${formatCount(since.photosNow)} photos`}
+            </Text>
+          ) : null}
+          {since ? (
+            <Text style={type.bodySmall}>
+              {`${formatCount(since.clearedCount)} shredded since you started, ${formatBytes(since.clearedBytes)}`}
+            </Text>
+          ) : null}
+          {session.clearedCount > 0 ? (
+            <Text style={since ? type.caption : styles.progressBig}>
+              {`${formatCount(session.clearedCount)} shredded this session, ${formatBytes(session.clearedBytes)}`}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
 
       {hasSearch(photosModule) ? (
         <>
@@ -125,7 +176,7 @@ export default function Report() {
       {biggest.length > 0 ? (
         <>
           <Text style={[type.sectionLabel, styles.section]}>
-            {biggest.length === 5 ? 'Five biggest packs' : 'Packs'}
+            {biggest.length === 5 ? 'Five biggest snacks' : 'Snacks'}
           </Text>
           <View style={styles.list}>
             {biggest.map((pack) => (
@@ -166,6 +217,16 @@ const styles = StyleSheet.create({
   totalNumber: { fontFamily: fonts.heading, fontSize: 60, lineHeight: 64, color: colors.blush },
   totalLabel: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.cream },
   section: { marginTop: 4 },
+  progressCard: {
+    backgroundColor: colors.paper,
+    borderWidth: border.width,
+    borderColor: border.color,
+    borderRadius: radius.card,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    gap: 4,
+  },
+  progressBig: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 30, color: colors.ink },
   list: { gap: 8 },
   searchField: {
     flexDirection: 'row',
