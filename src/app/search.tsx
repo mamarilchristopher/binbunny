@@ -8,7 +8,7 @@ import { MissingModule } from '@/components/MissingModule';
 import { Screen } from '@/components/Screen';
 import { type } from '@/components/typography';
 import { WordChip } from '@/components/WordChip';
-import { hasSearch, photosModule } from '@/features/photos/photos';
+import { hasSearch, isDemo, photosModule } from '@/features/photos/photos';
 import { useScanState } from '@/features/scan/useScanState';
 import { useSupportedLabels } from '@/features/search/useSupportedLabels';
 import { useWordCounts } from '@/features/search/useWordCounts';
@@ -85,7 +85,9 @@ export default function Search() {
           </View>
         ) : (
           <Text style={type.bodySmall}>
-            I don’t know that word yet. Try one of the words below, or the name of a thing, like “bicycle”.
+            {isDemo
+              ? 'This demo only knows the things in its sample photos. On your iPhone, Bin Bunny knows about 1,300 things, like beach and bird.'
+              : 'I don’t know that word yet. Try one of the words below, or the name of a thing, like “bicycle”.'}
           </Text>
         )
       ) : null}

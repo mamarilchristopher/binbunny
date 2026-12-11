@@ -16,6 +16,9 @@ export type { PhotosApi } from './api';
  */
 export const photosModule: PhotosApi | null = BinBunnyPhotos ?? demo?.photos ?? null;
 
+/** True in the browser demo, where the stand-in engine knows only its sample photos. */
+export const isDemo = !BinBunnyPhotos && Boolean(demo);
+
 /**
  * Where a tile loads its picture. On the phone, expo-image loads `ph://` addresses straight
  * from the photo library. In the browser demo, a drawn sample image.
