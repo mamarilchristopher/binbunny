@@ -14,13 +14,25 @@ type Props = {
   kept?: boolean;
   selectable?: boolean;
   onToggle?: (id: string) => void;
+  /**
+   * How an unselected photo looks. `keep` (packs): dimmed with a Keep badge. `plain` (word
+   * search, where you pick what goes): an empty circle only.
+   */
+  unselected?: 'keep' | 'plain';
 };
 
 /**
  * A square photo from the library. On the phone the image comes from a `ph://` address,
  * loaded on the phone and cached in memory only. The browser demo shows a drawn sample.
  */
-export const PhotoTile = memo(function PhotoTile({ id, size, kept = false, selectable = false, onToggle }: Props) {
+export const PhotoTile = memo(function PhotoTile({
+  id,
+  size,
+  kept = false,
+  selectable = false,
+  onToggle,
+  unselected = 'keep',
+}: Props) {
   const image = (
     <Image
       source={thumbnailSource(id)}
@@ -42,11 +54,21 @@ export const PhotoTile = memo(function PhotoTile({ id, size, kept = false, selec
       onPress={() => onToggle?.(id)}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: !kept }}
-      accessibilityLabel={kept ? 'Photo kept. Tap to feed it to Bin Bunny.' : 'Photo selected. Tap to keep it.'}
+      accessibilityLabel={
+        unselected === 'plain'
+          ? kept
+            ? 'Photo not selected. Tap to select it.'
+            : 'Photo selected. Tap to leave it out.'
+          : kept
+            ? 'Photo kept. Tap to feed it to Bin Bunny.'
+            : 'Photo selected. Tap to keep it.'
+      }
       style={[styles.tile, { width: size, height: size }]}
     >
       {image}
-      {kept ? (
+      {kept && unselected === 'plain' ? (
+        <View style={[styles.mark, styles.markEmpty]} />
+      ) : kept ? (
         <>
           <View style={[StyleSheet.absoluteFill, styles.keepWash]} />
           <View style={[styles.mark, styles.markEmpty]} />
