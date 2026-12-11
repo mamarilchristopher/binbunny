@@ -63,8 +63,10 @@ export default function Welcome() {
       </View>
       <Text style={[type.title, styles.center, styles.headline]}>Meet Bin Bunny</Text>
       <Text style={[type.body, styles.center]}>
-        It rummages through your photos for junk, like old screenshots and receipts. You pick what goes.
-        It munches.
+        {/* No-break spaces keep "what goes. It munches." on one line, so "munches." never sits alone. */}
+        {
+          'It rummages through your photos for junk, like old screenshots, receipts, blurred photos and sometimes carrots! You pick what\u00A0goes.\u00A0It\u00A0munches.'
+        }
       </Text>
       <View style={styles.promises}>
         {PROMISES.map((promise) => (
