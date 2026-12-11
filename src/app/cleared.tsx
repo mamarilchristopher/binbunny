@@ -87,7 +87,7 @@ export default function Cleared() {
         <BinBunny state="shredding" size={176} />
       </View>
       <Animated.View entering={FadeIn.delay(NUMBERS_DELAY_MS).duration(300)} style={styles.numbers}>
-        <Text style={[type.display, styles.center]}>{formatCount(count)} shredded</Text>
+        <Text style={[type.display, styles.center]}>{formatCount(count)} munched</Text>
         {bytes ? (
           <Text style={[type.bodySmall, styles.center]}>{formatBytes(bytes)} frees up when the bin empties.</Text>
         ) : null}

@@ -41,7 +41,7 @@ function shareMessage(stats: Stats | null, session: Session, junkCount: number):
   if (since) {
     return (
       `With Bin Bunny my photo library went from ${formatCount(since.firstPhotos)} to ` +
-      `${formatCount(since.photosNow)} photos. ${formatCount(since.clearedCount)} junk photos shredded so far.`
+      `${formatCount(since.photosNow)} photos. ${formatCount(since.clearedCount)} junk photos munched so far.`
     );
   }
   if (session.clearedCount > 0) {
@@ -126,7 +126,7 @@ export default function Report() {
 
       {since || session.clearedCount > 0 ? (
         <View style={styles.progressCard}>
-          <Text style={type.sectionLabel}>Shredded so far</Text>
+          <Text style={type.sectionLabel}>Munched so far</Text>
           {since ? (
             <Text style={styles.progressBig}>
               {`${formatCount(since.firstPhotos)} down to ${formatCount(since.photosNow)} photos`}
@@ -134,13 +134,13 @@ export default function Report() {
           ) : null}
           {since ? (
             <Text style={type.bodySmall}>
-              {`${formatCount(since.clearedCount)} shredded since you started, ${formatBytes(since.clearedBytes)}`}
+              {`${formatCount(since.clearedCount)} munched since you started, ${formatBytes(since.clearedBytes)}`}
             </Text>
           ) : null}
           {/* The session line adds nothing while it equals the since-install line. */}
           {session.clearedCount > 0 && (!since || session.clearedCount < since.clearedCount) ? (
             <Text style={since ? type.caption : styles.progressBig}>
-              {`${formatCount(session.clearedCount)} shredded this session, ${formatBytes(session.clearedBytes)}`}
+              {`${formatCount(session.clearedCount)} munched this session, ${formatBytes(session.clearedBytes)}`}
             </Text>
           ) : null}
         </View>

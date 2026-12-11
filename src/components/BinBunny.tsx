@@ -41,7 +41,7 @@ const LABELS: Record<BunnyState, string> = {
   idle: 'Bin Bunny peeking out of a blue bin',
   sniffing: 'Bin Bunny sniffing through your photos',
   hungry: 'Bin Bunny, hungry for junk',
-  shredding: 'Bin Bunny shredding junk',
+  shredding: 'Bin Bunny munching junk',
   full: 'Bin Bunny, full and happy',
   asleep: 'Bin Bunny, dozing in its bin',
 };
