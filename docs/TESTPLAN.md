@@ -47,6 +47,15 @@ Phones: the iPhone 16 Pro Max that stays on iOS 18, and an iPhone 17 Pro Max on 
 6. Today's date shows photos taken on this date in earlier years, without faces.
 7. Dev tools, label list: share it into `docs/BUILDLOG.md` with the iOS version, so the labels in `src/features/search/words.ts` can be checked.
 
+## Snacks, skip and sharing
+
+1. The report, scan and review screens say "snack", never "pack".
+2. Open a snack and tap "Skip this snack": the next biggest snack opens. Back on the report, "Start cleaning" opens a snack other than the skipped one.
+3. Clear a snack. The Cleared screen shows "Up next" with a snack. Tap "Skip this snack" there: a different snack shows. "Next snack" opens it. "Done for now" goes to the report.
+4. Back on the report, "Shredded so far" shows this session's count. After the first full scan with full access, it also shows the library "down to" line.
+5. Tap "Share my numbers". The message has numbers only, with the since-install line once something was cleared.
+6. Close Bin Bunny fully and open it: the session numbers and skips start fresh; the since-install numbers stay.
+
 ## Mascot clips (any milestone build)
 
 1. Welcome: Bin Bunny pops out of the bin and waves once, then breathes in a loop. No box or dark edge shows around the clip.
