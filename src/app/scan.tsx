@@ -30,14 +30,14 @@ export default function Scan() {
   }
 
   const progress = scan.total > 0 ? Math.min(1, scan.scanned / scan.total) : 0;
-  const headline = scan.done ? 'All sniffed' : 'Sniffing through your photos';
+  const headline = scan.done ? 'Done rummaging' : 'Rummaging through your photos';
 
   return (
     <Screen
       scroll
       footer={
         <PrimaryButton
-          label={scan.done ? 'See the report' : 'See what I found'}
+          label={scan.done ? 'See the haul' : 'See what I dug up'}
           onPress={() => router.replace('/report')}
           disabled={totalCount === 0 && !scan.done}
         />

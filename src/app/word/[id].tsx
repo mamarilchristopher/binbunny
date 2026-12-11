@@ -134,7 +134,7 @@ export default function WordResults() {
           {notice ? <InfoBanner>{notice}</InfoBanner> : null}
           <Text style={[type.strong, styles.center]}>
             {selected.length === 0
-              ? 'Tap the photos you want to clear.'
+              ? 'Tap the photos you want Bin Bunny to munch.'
               : `${formatCount(selected.length)} of ${formatCount(assets.length)} selected.`}
           </Text>
           <PrimaryButton

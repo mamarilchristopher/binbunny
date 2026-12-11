@@ -72,7 +72,7 @@ export default function Search() {
 
       {!scan.done && scan.total > 0 ? (
         <InfoBanner>
-          {`Still sniffing: ${formatCount(scan.scanned)} of ${formatCount(scan.total)} checked. Counts grow as I go.`}
+          {`Still rummaging: ${formatCount(scan.scanned)} of ${formatCount(scan.total)} checked. Counts grow as I go.`}
         </InfoBanner>
       ) : null}
 

@@ -47,10 +47,10 @@ function shareMessage(stats: Stats | null, session: Session, junkCount: number):
   if (session.clearedCount > 0) {
     return `I just fed Bin Bunny ${formatCount(session.clearedCount)} junk photos.`;
   }
-  return `Bin Bunny found ${formatCount(junkCount)} junk photos in my library.`;
+  return `Bin Bunny dug up ${formatCount(junkCount)} junk photos in my library.`;
 }
 
-/** Screen 2, Junk report: total junk, progress, the five biggest snacks, and every other snack. */
+/** Screen 2, Junk report ("Your junk haul"): total junk, progress, the five biggest snacks, and every other snack. */
 export default function Report() {
   const scan = useScanState();
   const { packs, totalCount, totalBytes, loading } = usePacks();
@@ -86,7 +86,7 @@ export default function Report() {
       footer={
         <>
           <PrimaryButton
-            label={session.clearedCount > 0 ? 'Keep cleaning' : 'Start cleaning'}
+            label={session.clearedCount > 0 ? 'Keep munching' : 'Start munching'}
             onPress={() => next && openPack(next)}
             disabled={!next}
           />
@@ -104,16 +104,16 @@ export default function Report() {
         state={totalCount > 0 ? 'hungry' : 'idle'}
         text={
           totalCount > 0
-            ? `I sniffed through ${formatCount(scan.scanned)} photos. Here is the junk.`
+            ? `I rummaged through ${formatCount(scan.scanned)} photos. Here is the junk.`
             : loading
               ? 'Counting the junk…'
               : 'I found no junk yet. Nice and tidy.'
         }
       />
-      <Text style={type.title}>Your junk report</Text>
+      <Text style={type.title}>Your junk haul</Text>
       {!scan.done && scan.total > 0 ? (
         <InfoBanner>
-          {`Still sniffing: ${formatCount(scan.scanned)} of ${formatCount(scan.total)} checked. More snacks turn up as I go.`}
+          {`Still rummaging: ${formatCount(scan.scanned)} of ${formatCount(scan.total)} checked. More snacks turn up as I go.`}
         </InfoBanner>
       ) : null}
       <View style={styles.totalCard} accessible accessibilityLabel={`${formatCount(totalCount)} photos look like junk`}>
@@ -189,7 +189,7 @@ export default function Report() {
 
       {rest.length > 0 ? (
         <>
-          <Text style={[type.sectionLabel, styles.section]}>Everything else I found</Text>
+          <Text style={[type.sectionLabel, styles.section]}>Everything else I dug up</Text>
           <View style={styles.list}>
             {rest.map((pack) => (
               <PackRow key={pack.id} pack={pack} onPress={openPack} />
@@ -199,7 +199,7 @@ export default function Report() {
       ) : null}
 
       {!scan.done ? (
-        <TextButton label="Watch the scan" onPress={() => router.push('/scan')} />
+        <TextButton label="Watch me rummage" onPress={() => router.push('/scan')} />
       ) : null}
       {__DEV__ ? <TextButton label="Dev tools" onPress={() => router.push('/debug')} /> : null}
     </Screen>

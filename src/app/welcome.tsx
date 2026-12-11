@@ -63,7 +63,7 @@ export default function Welcome() {
       </View>
       <Text style={[type.title, styles.center, styles.headline]}>Meet Bin Bunny</Text>
       <Text style={[type.body, styles.center]}>
-        It sniffs out the junk in your photos, like old screenshots and receipts. You pick what goes.
+        It rummages through your photos for junk, like old screenshots and receipts. You pick what goes.
         It munches.
       </Text>
       <View style={styles.promises}>

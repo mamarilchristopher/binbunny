@@ -41,7 +41,7 @@ const SHRED_MUNCH_LOOP: ImageRequireSource = require('@/assets/mascot/anim/bin-b
 
 const LABELS: Record<BunnyState, string> = {
   idle: 'Bin Bunny peeking out of a blue bin',
-  sniffing: 'Bin Bunny sniffing through your photos',
+  sniffing: 'Bin Bunny rummaging through your photos',
   hungry: 'Bin Bunny, hungry for junk',
   shredding: 'Bin Bunny munching junk',
   full: 'Bin Bunny, full and happy',
