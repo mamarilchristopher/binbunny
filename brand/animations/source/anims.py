@@ -309,6 +309,106 @@ def sc_munch_drawn(t, bg=None):               # 3.4 s: Full -> spots a carrot ->
               + squash_tf(1 + 0.025 * land, 1 - 0.04 * land + 0.025 * e * math.sin(TAU * 5 * t)))
     return compose(f, D=D, R=R, ear_l=el, ear_r=er, paw=paw_svg, bin_tf=bin_tf, front=front, bg=bg, inside=inside)
 
+# ---------- rummaging (added 2026-12-11) ----------
+# Replaces sniffing on the Scan screen. Head down in the bin, tail up, back feet kicking, junk flung
+# out over the rim; then a hop up out of the bin, a flip, and a dive back in. Pose from Chris's
+# reference, drawn with the brand's own parts.
+RUMMAGE_DIG = 2.4                                 # digging part of the loop
+RUMMAGE_S = 3.6                                   # whole loop: dig, then the hop and dive
+
+def hind_leg(x, y, angle):
+    """A back leg from (x, y), pointing along `angle` degrees, sole and toe pads showing."""
+    return (f'<g transform="translate({x:.2f} {y:.2f}) rotate({angle:.2f})">'
+            f'<path d="M-3 -8 C12 -10 30 -9.5 36 -5 C40 -1 39 5 35 7.5 C28 10.5 12 10 -3 8 Z" fill="{CREAM}" stroke="{INK}" stroke-width="4.5" stroke-linejoin="round"/>'
+            f'<ellipse cx="27" cy="0.5" rx="6.2" ry="4.6" fill="{PEACH}"/>'
+            f'<circle cx="35" cy="-4" r="1.9" fill="{PEACH}"/><circle cx="36.6" cy="0.6" r="1.9" fill="{PEACH}"/><circle cx="35" cy="5.2" r="1.9" fill="{PEACH}"/></g>')
+
+def fluffy_tail(x, y, s=1.0):
+    bumps = [(-7, 2, 6.5), (7, 2, 6.5), (-4, -5, 6.5), (4, -6, 6.8), (0, 4, 7)]
+    outline = ''.join(f'<circle cx="{bx:.2f}" cy="{by:.2f}" r="{r + 2.2:.2f}" fill="{INK}"/>' for bx, by, r in bumps)
+    fill = ''.join(f'<circle cx="{bx:.2f}" cy="{by:.2f}" r="{r:.2f}" fill="{WHITE}"/>' for bx, by, r in bumps)
+    return f'<g transform="translate({x:.2f} {y:.2f}) scale({s:.3f})">{outline}{fill}</g>'
+
+def rear_up(lift=0.0, bob=0.0, sway=0.0, kick_l=0.0, kick_r=0.0, fluff=1.0):
+    y = bob + lift
+    return (f'<g transform="translate(0 {y:.2f}) rotate({sway:.2f} 100 132)">'
+            f'{hind_leg(82, 112, -128 + kick_l)}{hind_leg(118, 112, -52 + kick_r)}'
+            f'<ellipse cx="100" cy="106" rx="32" ry="28" fill="{CREAM}" stroke="{INK}" stroke-width="5"/>'
+            f'{fluffy_tail(100, 80, fluff)}</g>')
+
+def leaper(D, angle, flap):
+    """Bin Bunny all the way out of the bin: feet, body, paws up, head. Turned by `angle` for the dive."""
+    feet = ''.join(f'<ellipse cx="{x}" cy="173" rx="10" ry="6.5" fill="{CREAM}" stroke="{INK}" stroke-width="4.5"/>'
+                   f'<ellipse cx="{x}" cy="174.5" rx="5" ry="3" fill="{PEACH}"/>' for x in (86, 114))
+    body = f'<ellipse cx="100" cy="142" rx="33" ry="31" fill="{CREAM}" stroke="{INK}" stroke-width="5"/>'
+    arms = ''.join(f'<ellipse cx="{x}" cy="128" rx="10" ry="7.5" fill="{CREAM}" stroke="{INK}" stroke-width="4.5" '
+                   f'transform="rotate({r} {x} 128)"/>' for x, r in ((70, -35), (130, 35)))
+    f = face(eyes('happy'), mouth('laugh'), blush=(9.5, 6, 0.85))
+    head = f'{ear(True, -10 * flap)}{ear(False, 12 * flap)}{f}'
+    return f'<g transform="translate(0 {D:.2f}) rotate({angle:.2f} 100 120)">{feet}{body}{arms}{head}</g>'
+
+def scrap(x, y, rot, col, op):
+    return (f'<rect x="-2.4" y="-7.5" width="4.8" height="15" rx="1.3" fill="{col}" stroke="{INK}" stroke-width="2.2" '
+            f'opacity="{op:.2f}" transform="translate({x:.2f} {y:.2f}) rotate({rot:.1f})"/>')
+
+# junk flung out while digging: (start, side, what, height); all gone before the hop
+JUNK = [(0.10, -1, 1, 1.0), (0.45, 1, 's', 0.8), (0.80, 1, 0, 1.1), (1.15, -1, 's', 0.9), (1.40, -1, 2, 0.9),
+        (1.65, 1, 1, 1.0), (1.78, -1, 's', 0.7)]
+
+def sc_rummage(t, bg=None):                   # 3.6 s loop
+    front = ''; behind = ''; lines = ''
+    bump = 0.0
+    if t < RUMMAGE_DIG:
+        w = TAU * t / RUMMAGE_DIG              # whole turns per dig, so the dig joins the hop cleanly
+        k = smooth(0.0, 0.25, t) * (1 - smooth(RUMMAGE_DIG - 0.25, RUMMAGE_DIG, t))
+        bunny = rear_up(bob=2.2 * math.sin(4 * w) * k, sway=3 * math.sin(2 * w) * k,
+                        kick_l=18 * math.sin(6 * w), kick_r=18 * math.sin(6 * w + math.pi), fluff=1 + 0.06 * math.sin(6 * w))
+        if 0.15 < t < RUMMAGE_DIG - 0.1:
+            set_a = int(t * 12) % 2 == 0
+            d = ('M34 70 l-9 -5 M42 56 l-5 -9 M166 70 l9 -5 M158 56 l5 -9' if set_a else
+                 'M32 78 l-10 -1 M38 62 l-8 -7 M168 78 l10 -1 M162 62 l8 -7')
+            lines = f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="3.5" stroke-linecap="round"/>'
+        for t0, side, what, hgt in JUNK:
+            a = (t - t0) / 0.6
+            if 0 <= a <= 1:
+                x = 100 + side * (12 + 92 * a); y = 126 - 150 * hgt * a + 190 * a * a
+                op = clamp((1 - a) / 0.25)
+                if what == 's':
+                    for j in range(3):
+                        behind += scrap(x + side * 8 * j, y + 6 * j, side * (30 + 400 * a) + 50 * j, [WHITE, PEACH, SKY][j], op)
+                else:
+                    behind += (f'<g opacity="{op:.2f}" transform="translate({x:.2f} {y:.2f}) rotate({side * (10 + 300 * a):.1f}) scale(0.75)">'
+                               f'{A.card(what)}</g>')
+        bin_tf = (f'translate({1.6 * k * math.sin(8 * w):.2f} 0) rotate({1.4 * k * math.sin(4 * w + 0.5):.2f} 100 195) '
+                  + squash_tf(1 + 0.012 * k * math.sin(6 * w), 1 - 0.018 * k * math.sin(6 * w)))
+    else:
+        h = t - RUMMAGE_DIG
+        if h < 0.18:                            # the rear drops into the bin
+            bunny = rear_up(lift=70 * in_back(h / 0.18, 1.4))
+            bump = -0.6 * math.sin(math.pi * h / 0.18)
+        elif h < 0.92:                          # leap out, flip at the top, dive back in head first
+            if h < 0.50: D = 130 - 202 * out_cubic((h - 0.18) / 0.32)
+            elif h < 0.72: D = -72 - 5 * math.sin(math.pi * (h - 0.50) / 0.22)   # flips at the top, clear of the rim
+            else: D = -72 + 152 * in_quad((h - 0.72) / 0.20)                    # then dives straight in, head first
+            angle = 180 * smooth(0.50, 0.72, h)
+            flap = math.sin(TAU * 4 * h) * (1 - smooth(0.80, 0.92, h))
+            bunny = leaper(D, angle, flap)
+            if h < 0.30: bump = math.exp(-(h - 0.18) * 14) * math.cos((h - 0.18) * 30)
+            st = (h - 0.40) / 0.40
+            if 0 < st < 1:
+                sc = out_back(st / 0.3, 2.6) if st < 0.3 else (1 if st < 0.65 else 1 - (st - 0.65) / 0.35)
+                front += star(30, 30, 9, sc) + star(172, 14, 7, sc)
+        else:                                   # lands; the rear pops back up, ready to dig again
+            u = (h - 0.92) / (RUMMAGE_S - RUMMAGE_DIG - 0.92)
+            bunny = rear_up(lift=60 * (1 - out_back(clamp(u / 0.8), 2.0)))
+            bump = math.exp(-(h - 0.92) * 13) * math.cos((h - 0.92) * 34) * (1 - smooth(0.85, 1.0, u))
+        bin_tf = squash_tf(1 + 0.03 * bump, 1 - 0.05 * bump)
+    bgrect = f'<rect width="{SIZE}" height="{SIZE}" fill="{bg}"/>' if bg else ''
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {SIZE} {SIZE}" width="{SIZE}" height="{SIZE}">{bgrect}'
+            f'<defs><clipPath id="above"><path d="M-80 -140 H280 V127 H158 V136 H42 V127 H-80 Z"/></clipPath></defs>'
+            f'<g transform="scale({SC}) translate({OX} {OY})">{behind}'
+            f'<g transform="{bin_tf}"><g clip-path="url(#above)">{bunny}</g>{BIN}</g>{lines}{front}</g></svg>')
+
 def sc_shred_munch(t, bg=None):               # 6.5 s loop for Cleared: shredding, then the carrot, then round again
     return A.frame_svg(t, bg) if t < 3.5 else sc_munch(t - 3.5, bg)
 
@@ -318,6 +418,7 @@ ANIMS = {  # name: (scene, seconds, loops)
     'hello': (sc_hello, 2.3, False), 'wake-up': (sc_wake, 2.0, False), 'celebrate': (sc_celebrate, 1.6, False),
     'munch-carrot': (sc_munch, munch_seconds(), False),
     'shred-munch-loop': (sc_shred_munch, 3.5 + munch_seconds(), True),
+    'rummaging-loop': (sc_rummage, RUMMAGE_S, True),
 }
 
 def render(name, outdir):
