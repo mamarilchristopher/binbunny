@@ -66,6 +66,12 @@ export type SearchCount = {
 
 export type ScanState = { scanned: number; total: number; running: boolean };
 
+/** The stash: photos the user kept, most recently kept first. */
+export type KeptPage = { total: number; assets: Asset[] };
+
+/** A finished fetch session's score saved on the phone. */
+export type FetchScore = { best: number; isNewBest: boolean };
+
 export type Decision = 'keep' | 'never';
 
 export type TrashStatus = 'deleted' | 'cancelled' | 'timeout' | 'failed';

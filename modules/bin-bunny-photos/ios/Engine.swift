@@ -549,6 +549,64 @@ final class Engine: @unchecked Sendable {
     }
   }
 
+  // MARK: - Fetch and the stash
+
+  /// Fetch never shows photos from the last 7 days, like word search. A safety rail: fixed here.
+  static let fetchMinAgeDays = 7
+
+  /// Photos fetch may show next, newest first, after the photo `beforeId` (with its creation
+  /// time in milliseconds, used when that photo has left the index, for example once fed).
+  func feedable(beforeId: String?, beforeCreatedAt: Double?, limit: Int) -> [[String: Any]] {
+    guard let store else { return [] }
+    var before: (createdAt: Double, id: String)?
+    if let beforeId {
+      // The stored time is exact; a time that went through JavaScript may be off in the last digit.
+      if let stored = store.createdAt(of: beforeId) {
+        before = (stored, beforeId)
+      } else if let beforeCreatedAt {
+        before = (beforeCreatedAt / 1000, beforeId)
+      }
+    }
+    return store.feedableAssets(
+      now: Date().timeIntervalSince1970,
+      minAgeDays: Self.fetchMinAgeDays,
+      before: before,
+      limit: max(0, min(limit, 1000))
+    ).map(Self.dictionary)
+  }
+
+  /// The stash: kept photos, most recently kept first, and the total.
+  func kept(offset: Int, limit: Int) -> [String: Any] {
+    guard let store else { return ["total": 0, "assets": [[String: Any]]()] }
+    let result = store.keptAssets(offset: max(0, offset), limit: max(0, min(limit, 1000)))
+    return ["total": result.total, "assets": result.assets.map(Self.dictionary)]
+  }
+
+  /// The best fetch score so far: the most photos fed in one fetch session.
+  func fetchBest() -> Int {
+    store?.metaValue("fetchBest").flatMap { Int($0) } ?? 0
+  }
+
+  /// Saves a finished session's score and says whether it beat the best.
+  func saveFetchScore(_ score: Int) -> [String: Any] {
+    let previous = fetchBest()
+    let isNewBest = score > previous
+    if isNewBest {
+      store?.setMetaValue("fetchBest", String(score))
+    }
+    return ["best": max(previous, score), "isNewBest": isNewBest]
+  }
+
+  private static func dictionary(_ asset: IndexedAsset) -> [String: Any] {
+    Library.assetDictionary(
+      id: asset.id,
+      createdAt: asset.createdAt,
+      width: asset.width,
+      height: asset.height,
+      bytes: asset.bytes
+    )
+  }
+
   func setDecision(assetId: String, decision: String?) throws {
     guard let store else { throw IndexError(description: "The index is unavailable") }
     if let decision, decision != "keep", decision != "never" {

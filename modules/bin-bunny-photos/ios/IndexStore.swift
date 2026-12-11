@@ -600,6 +600,87 @@ final class IndexStore: @unchecked Sendable {
     }
   }
 
+  // MARK: - Fetch and the stash
+
+  /// Photos that fetch may show, newest first: the same safety rails as packs, at least
+  /// `minAgeDays` old, and not kept. Photos with no scan result are left out, except
+  /// screenshots, because the face check needs the scan. `before` is the last photo already
+  /// dealt, so paging does not skip photos when some are kept or fed in between.
+  func feedableAssets(
+    now: Double,
+    minAgeDays: Int,
+    before: (createdAt: Double, id: String)?,
+    limit: Int
+  ) -> [IndexedAsset] {
+    queue.sync {
+      var sql = """
+        SELECT a.id, a.created_at, a.width, a.height, COALESCE(a.bytes, 0)
+        FROM assets a
+        LEFT JOIN signals s ON s.asset_id = a.id
+        LEFT JOIN decisions k ON k.asset_id = a.id
+        WHERE a.is_favorite = 0
+          AND a.in_album = 0
+          AND a.is_edited = 0
+          AND a.is_live = 0
+          AND a.is_burst = 0
+          AND k.asset_id IS NULL
+          AND (a.is_screenshot = 1 OR (s.asset_id IS NOT NULL AND s.has_face = 0))
+          AND a.created_at <= ?
+        """
+      var params: [SQLValue] = [.real(now - Double(minAgeDays) * 86400.0)]
+      if let before {
+        sql += " AND (a.created_at < ? OR (a.created_at = ? AND a.id < ?))"
+        params += [.real(before.createdAt), .real(before.createdAt), .text(before.id)]
+      }
+      sql += " ORDER BY a.created_at DESC, a.id DESC LIMIT ?;"
+      params.append(.int(Int64(limit)))
+      return (try? queryRaw(sql, params) { row in
+        IndexedAsset(
+          id: row.text(0),
+          createdAt: row.double(1),
+          width: Int(row.int(2)),
+          height: Int(row.int(3)),
+          bytes: row.int(4)
+        )
+      }) ?? []
+    }
+  }
+
+  /// The stored creation time of one asset, in seconds, or nil when it is not in the index.
+  func createdAt(of id: String) -> Double? {
+    queue.sync {
+      (try? queryRaw("SELECT created_at FROM assets WHERE id = ?;", [.text(id)]) { $0.double(0) })?.first
+    }
+  }
+
+  /// The stash: photos the user kept, most recently kept first, and how many there are.
+  /// Kept photos that have left the library are skipped.
+  func keptAssets(offset: Int, limit: Int) -> (total: Int, assets: [IndexedAsset]) {
+    queue.sync {
+      let total = (try? queryRaw(
+        "SELECT COUNT(*) FROM decisions k JOIN assets a ON a.id = k.asset_id WHERE k.decision = 'keep';"
+      ) { Int($0.int(0)) })?.first ?? 0
+      let assets = (try? queryRaw(
+        """
+        SELECT a.id, a.created_at, a.width, a.height, COALESCE(a.bytes, 0)
+        FROM decisions k JOIN assets a ON a.id = k.asset_id
+        WHERE k.decision = 'keep'
+        ORDER BY k.decided_at DESC, a.id DESC LIMIT ? OFFSET ?;
+        """,
+        [.int(Int64(limit)), .int(Int64(offset))]
+      ) { row in
+        IndexedAsset(
+          id: row.text(0),
+          createdAt: row.double(1),
+          width: Int(row.int(2)),
+          height: Int(row.int(3)),
+          bytes: row.int(4)
+        )
+      }) ?? []
+      return (total, assets)
+    }
+  }
+
   // MARK: - Safety rail inputs
 
   /// Assets among `ids` with a detected face that are not screenshots.

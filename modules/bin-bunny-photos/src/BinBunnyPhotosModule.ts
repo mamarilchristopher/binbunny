@@ -5,6 +5,8 @@ import type {
   Asset,
   BinBunnyPhotosModuleEvents,
   Decision,
+  FetchScore,
+  KeptPage,
   LibrarySummary,
   Pack,
   ScanState,
@@ -36,6 +38,18 @@ declare class BinBunnyPhotosModule extends NativeModule<BinBunnyPhotosModuleEven
   getSearchAssets(query: SearchQuery, offset: number, limit: number): Promise<Asset[]>;
   /** Since-install numbers for sharing. Added 2026-12-11 with Chris's approval (decision 64). */
   getStats(): Promise<Stats>;
+  /**
+   * Play fetch, added 2026-12-11 with Chris's approval (decision 75). Photos fetch may show,
+   * newest first: same safety rails as snacks, older than 7 days, not kept. Pass the last photo
+   * already dealt (its id and createdAt) to get the ones after it, or nulls to start.
+   */
+  listFeedable(beforeId: string | null, beforeCreatedAt: number | null, limit: number): Promise<Asset[]>;
+  /** The stash: kept photos, most recently kept first, and how many. `setDecision(id, null)` takes one out. */
+  listKept(offset: number, limit: number): Promise<KeptPage>;
+  /** The most photos fed in one fetch session. 0 before the first. */
+  getFetchBest(): Promise<number>;
+  /** Saves a finished session's score; says whether it beat the best. */
+  saveFetchScore(score: number): Promise<FetchScore>;
 }
 
 /**

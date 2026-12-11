@@ -23,5 +23,9 @@ export type PhotosApi = Pick<
   | 'getSearchCounts'
   | 'getSearchAssets'
   | 'getStats'
+  | 'listFeedable'
+  | 'listKept'
+  | 'getFetchBest'
+  | 'saveFetchScore'
   | 'addListener'
 >;

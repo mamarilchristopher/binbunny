@@ -39,3 +39,13 @@ export function hasSearch(module: PhotosApi | null): module is PhotosApi {
 export function hasStats(module: PhotosApi | null): module is PhotosApi {
   return typeof module?.getStats === 'function';
 }
+
+/** True when the installed build has Play fetch and the stash (added 2026-12-11). */
+export function hasFetch(module: PhotosApi | null): module is PhotosApi {
+  return (
+    typeof module?.listFeedable === 'function' &&
+    typeof module?.listKept === 'function' &&
+    typeof module?.getFetchBest === 'function' &&
+    typeof module?.saveFetchScore === 'function'
+  );
+}
