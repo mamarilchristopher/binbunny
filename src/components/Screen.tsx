@@ -18,7 +18,14 @@ export function Screen({ children, scroll = false, footer, gap = spacing.md, sty
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       {scroll ? (
-        <ScrollView contentContainerStyle={[styles.content, { gap }, style]}>{children}</ScrollView>
+        <ScrollView
+          contentContainerStyle={[styles.content, { gap }, style]}
+          // A focused field scrolls clear of the keyboard (iOS), and buttons work with it open.
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
       ) : (
         <View style={[styles.content, styles.fill, { gap }, style]}>{children}</View>
       )}

@@ -54,3 +54,11 @@ export function hasFetch(module: PhotosApi | null): module is PhotosApi {
 export function hasProfilePhoto(module: PhotosApi | null): module is PhotosApi {
   return typeof module?.getProfilePhoto === 'function' && typeof module?.setProfilePhoto === 'function';
 }
+
+/** True when the installed build can keep a name for the haul card (added 2026-12-12). */
+export function hasCardName(module: PhotosApi | null): module is PhotosApi {
+  return typeof module?.getCardName === 'function' && typeof module?.setCardName === 'function';
+}
+
+/** Longest name the haul card shows. */
+export const CARD_NAME_MAX = 24;

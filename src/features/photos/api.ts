@@ -29,5 +29,7 @@ export type PhotosApi = Pick<
   | 'saveFetchScore'
   | 'getProfilePhoto'
   | 'setProfilePhoto'
+  | 'getCardName'
+  | 'setCardName'
   | 'addListener'
 >;

@@ -38,13 +38,17 @@ const monthYear = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'nume
 export function HaulCard({
   numbers,
   pictureId,
+  name,
   ref,
 }: {
   numbers: HaulNumbers;
   pictureId: string | null;
+  /** The name the person typed for the card, if any. */
+  name?: string | null;
   ref?: Ref<HostInstance>;
 }) {
   const { munched, galleryBefore, galleryNow, snacksEaten, fetchBest, since } = numbers;
+  const shownName = name?.trim() || null;
   const showGallery = galleryBefore !== null && galleryBefore > 0;
   const nowShare = showGallery ? Math.min(1, Math.max(0.28, galleryNow / galleryBefore)) : 1;
   const tiles = [
@@ -56,15 +60,24 @@ export function HaulCard({
     <View ref={ref} collapsable={false} style={styles.card}>
       <View style={styles.header}>
         <Image source={LOCKUP} style={styles.lockup} contentFit="contain" accessibilityLabel="Bin Bunny" />
-        {pictureId ? (
-          <View style={styles.pictureRing}>
-            <Image
-              source={thumbnailSource(pictureId)}
-              style={styles.picture}
-              contentFit="cover"
-              accessibilityLabel="Your picture"
-              accessibilityIgnoresInvertColors
-            />
+        {pictureId || shownName ? (
+          <View style={styles.person}>
+            {shownName ? (
+              <Text style={styles.name} numberOfLines={1}>
+                {shownName}
+              </Text>
+            ) : null}
+            {pictureId ? (
+              <View style={styles.pictureRing}>
+                <Image
+                  source={thumbnailSource(pictureId)}
+                  style={styles.picture}
+                  contentFit="cover"
+                  accessibilityLabel="Your picture"
+                  accessibilityIgnoresInvertColors
+                />
+              </View>
+            ) : null}
           </View>
         ) : (
           <Text style={styles.sinceInstall}>SINCE INSTALL</Text>
@@ -131,6 +144,9 @@ const styles = StyleSheet.create({
   header: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   // The lockup PNG is 600 x 160.
   lockup: { width: 98, height: 26 },
+  // Lockup 98 + gap; the name gives way to the picture and ends in an ellipsis if long.
+  person: { flexShrink: 1, marginLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  name: { flexShrink: 1, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.cream },
   sinceInstall: { fontFamily: fonts.bodyExtraBold, fontSize: 10, letterSpacing: 0.8, color: colors.blush },
   pictureRing: {
     width: 52,
