@@ -1,14 +1,25 @@
 import BinBunnyPhotos from '@modules/bin-bunny-photos';
+import type { ImageSource } from 'expo-image';
+import type { ImageRequireSource } from 'react-native';
+
+import { demo } from '@/features/demo';
+
+import type { PhotosApi } from './api';
 
 export * from '@modules/bin-bunny-photos';
+export type { PhotosApi } from './api';
 
 /**
- * The native photo module, or null when the installed development build was made
- * before the module existed. Screens check for null and show `MissingModule`.
+ * The native photo module. In the browser demo (web build only, see docs/DEMO.md) a stand-in
+ * that serves drawn sample photos. Null when the installed development build was made before
+ * the module existed: screens check for null and show `MissingModule`.
  */
-export const photosModule = BinBunnyPhotos;
+export const photosModule: PhotosApi | null = BinBunnyPhotos ?? demo?.photos ?? null;
 
-/** expo-image loads `ph://` addresses straight from the photo library, on the phone. */
-export function thumbnailUri(assetId: string): string {
-  return `ph://${assetId}`;
+/**
+ * Where a tile loads its picture. On the phone, expo-image loads `ph://` addresses straight
+ * from the photo library. In the browser demo, a drawn sample image.
+ */
+export function thumbnailSource(assetId: string): ImageSource | ImageRequireSource {
+  return demo?.imageFor(assetId) ?? { uri: `ph://${assetId}` };
 }

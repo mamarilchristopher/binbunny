@@ -12,6 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { startLogCollection } from '@/features/debug/logStore';
+import { demo } from '@/features/demo';
 import { colors } from '@/theme/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -38,7 +39,7 @@ export default function RootLayout() {
     return null;
   }
 
-  return (
+  const app = (
     <>
       <StatusBar style="dark" />
       <Stack
@@ -51,4 +52,8 @@ export default function RootLayout() {
       </Stack>
     </>
   );
+
+  // Only the browser demo has a frame (docs/DEMO.md). On the phone `demo` is null.
+  const DemoFrame = demo?.Frame;
+  return DemoFrame ? <DemoFrame>{app}</DemoFrame> : app;
 }
