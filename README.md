@@ -13,16 +13,18 @@ React Native + Expo (TypeScript), with one local Swift module for photos and rec
 - `docs/DECISIONS.md`: decisions made during the build
 - `docs/BUILDLOG.md`: every cloud build and device test
 - `docs/TESTPLAN.md`: what to check on the iPhones for M0 to M3
+- `docs/DEMO.md`: the browser demo that runs on drawn sample photos, and how to rebuild it
 
 ## Folders
 
 ```
 src/app/                    screens (Expo Router: every file is a screen)
 src/components/             shared UI: buttons, mascot, photo tile, pack row
-src/features/               photos, scan, packs, debug log
+src/features/               photos, scan, packs, debug log, browser demo (web only)
 src/theme/theme.ts          brand tokens, unchanged from the brand pack
 modules/bin-bunny-photos/   the Swift module: library, scan, index, trash
-assets/                     app icon, splash, mascot, mark
+assets/                     app icon, splash, mascot, mark; assets/demo holds the demo's drawn photos
+scripts/demo/               draws the demo photos and builds the browser demo
 brand/                      the full brand pack, unchanged
 docs/                       handoff, plan, screens, DECISIONS, BUILDLOG
 ```

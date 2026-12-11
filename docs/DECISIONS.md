@@ -48,3 +48,16 @@ Decisions made during the build, newest last. Dates are Manila time. The fixed p
 | 35 | `PHPhotoLibraryPreventAutomaticLimitedAccessAlert` is on. Limited access shows the explainer with Settings and a "Continue with the photos I picked" button | The app explains limited access itself |
 | 36 | The Cleared screen leaves out the streak and daily-clears tiles | Those belong to M4 and M5 |
 | 37 | Dev tools (logs, scan controls, label list, the M1 photo grid) show only in development builds | No Xcode debugger in this setup |
+
+### Browser demo (2026-12-11)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 38 | A browser demo of M0 to M3 runs on drawn sample photos (docs/DEMO.md). It lives in `.web.ts` files only, so the stand-in engine and the sample images never ship in the iPhone app | Chris asked to see a working prototype while the Apple Developer membership waits for approval. Expo Go for SDK 58 is not in the App Store yet |
+| 39 | The demo's stand-in engine has the same functions and events as the Swift module. The scan is a timer and deleting only hides photos on the page | The screens run unchanged, so the demo shows the real app flow |
+| 40 | The sample photos are drawn by a script from shapes and invented text. None comes from a real photo library | No real photos anywhere, and nothing to license |
+| 41 | The demo draws look-alikes of the iOS photo-access prompt, delete confirmation, share sheet and Settings, each with a note that iOS shows the real one | The page runs in a frame that blocks alert() and confirm(), and the notes make clear where iOS takes over in the app |
+| 42 | Web output is a single page (`web.output: single`) and async routes are off | The demo is one static page with relative paths. Async routes were web-only, so the iPhone build is unchanged |
+| 43 | New `+not-found` screen that sends any unknown address to the start screen | The demo opens at the hosting page's own address. On the phone it also catches unknown `binbunny://` links |
+| 44 | The Welcome and Cleared screens scroll | On short screens, or with larger iOS text sizes, their content ran under the buttons |
+
