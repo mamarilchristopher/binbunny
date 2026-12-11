@@ -2,13 +2,27 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ChevronRightIcon } from '@/components/icons';
 import { PhotoTile } from '@/components/PhotoTile';
+import { PickCircle } from '@/components/PickCircle';
 import { packInfo } from '@/features/packs/catalog';
 import type { Pack } from '@/features/photos/photos';
 import { formatBytes, photos } from '@/lib/format';
 import { border, colors, fonts, radius } from '@/theme/theme';
 
-/** A snack (pack) with its count, size and sample photos. Tapping opens the review grid. */
-export function PackRow({ pack, onPress }: { pack: Pack; onPress: (pack: Pack) => void }) {
+/**
+ * A snack (pack) with its count, size and sample photos. Tapping opens the review grid.
+ * With `onPick`, a tick at the left picks it to review with other snacks.
+ */
+export function PackRow({
+  pack,
+  onPress,
+  picked = false,
+  onPick,
+}: {
+  pack: Pack;
+  onPress: (pack: Pack) => void;
+  picked?: boolean;
+  onPick?: (pack: Pack) => void;
+}) {
   const info = packInfo(pack.id);
   return (
     <Pressable
@@ -19,6 +33,7 @@ export function PackRow({ pack, onPress }: { pack: Pack; onPress: (pack: Pack) =
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={styles.top}>
+        {onPick ? <PickCircle name={info.name} picked={picked} onToggle={() => onPick(pack)} /> : null}
         <View style={styles.text}>
           <Text style={styles.name}>{info.name}</Text>
           <Text style={styles.meta}>
