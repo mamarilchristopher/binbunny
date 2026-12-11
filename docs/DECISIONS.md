@@ -120,3 +120,9 @@ Decisions made during the build, newest last. Dates are Manila time. The fixed p
 | # | Decision | Why |
 | --- | --- | --- |
 | 78 | The first EAS build is an iOS **simulator** build of `main` (new `development-simulator` profile in `eas.json`, which extends `development` with `ios.simulator: true`). It compiles all the Swift and native packages on Expo's Macs. The planned M0-only build is dropped: `main` already holds M0 to M3 and every later feature, so one build checks it all. The iPhone build (`development` profile) follows once Apple approves the membership and the phones are registered | Apple's membership approval is pending and Chris has no Mac. Expo's docs say a simulator build needs no Apple Developer account, so Swift compile errors can be found and fixed while Apple reviews. Chris agreed on 2026-12-12 |
+
+### Mascot teeth and the carrot easter egg (2026-12-12)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 79 | The full pose shows the same smile and two upper front teeth as idle and the logo. The tilted white paper scrap at the corner of its mouth is gone. Changed in `mascot/bin-bunny-full.svg` (brand and app copies), the full 512 PNGs, `face('full')` in `anim.py` and `mouth('full')` in `anims.py`, so `full-loop`, `shred-munch-loop` and the start of `munch-carrot` follow. `full-loop` keeps its bob, ear sway and blush pulse; only the scrap's wobble is lost. All joins still match pixel for pixel | Chris spotted on 2026-12-12 that the scrap read as a crooked lower tooth, where rabbits show two upper front teeth. He picked option 1 (the logo's teeth, no carrot crumb) from a preview. The haul card picks up the new full PNG with no code change |

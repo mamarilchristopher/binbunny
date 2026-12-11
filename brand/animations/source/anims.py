@@ -34,8 +34,8 @@ def mouth(kind='idle', open_=1.0, scrap_rot=18.0):
         return f'<path d="M100 110 v3" {L}/><ellipse cx="100" cy="{113.5 + ry:.2f}" rx="7" ry="{ry:.2f}" fill="{INK}"/><ellipse cx="100" cy="{113.5 + ry * 1.5:.2f}" rx="4" ry="{2.4 * open_:.2f}" fill="{CARROT}"/>'
     if kind == 'laugh':
         return f'<path d="M100 110 v3" {L}/><path d="M88 113 q12 18 24 0 z" fill="{INK}" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/><rect x="95.5" y="113" width="9" height="7" rx="2" fill="{WHITE}" stroke="{INK}" stroke-width="2.5"/>'
-    if kind == 'full':
-        return f'<path d="M100 110 v4 M92 115 q8 6 16 0" {L}/><rect x="101" y="113" width="10" height="8" rx="1.5" fill="{WHITE}" stroke="{INK}" stroke-width="2.5" transform="rotate({scrap_rot:.1f} 106 117)"/>'
+    if kind == 'full':   # same smile and upper front teeth as idle; scrap_rot is no longer used (Chris, 11 Dec 2026)
+        return mouth('idle')
     if kind == 'sleep': return f'<path d="M100 110 v3 M96 115 q4 3 8 0" {L}/>'
     if kind == 'o': return f'<path d="M100 110 v3" {L}/><ellipse cx="100" cy="118.5" rx="4" ry="5" fill="{INK}"/>'
 

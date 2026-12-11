@@ -93,7 +93,8 @@ def face(state):
     elif state == 'shredding':
         o.append(f'<path d="M100 110 v3" fill="none" stroke="{INK}" stroke-width="3" stroke-linecap="round"/><path d="M88 113 q12 18 24 0 z" fill="{INK}" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/><rect x="95.5" y="113" width="9" height="7" rx="2" fill="{WHITE}" stroke="{INK}" stroke-width="2.5"/>')
     else:
-        o.append(f'<path d="M100 110 v4 M92 115 q8 6 16 0" fill="none" stroke="{INK}" stroke-width="3" stroke-linecap="round"/><rect x="101" y="113" width="10" height="8" rx="1.5" fill="{WHITE}" stroke="{INK}" stroke-width="2.5" transform="rotate(18 106 117)"/>')
+        # full: the same smile and two upper front teeth as idle (Chris, 11 Dec 2026: the old tilted scrap read as a crooked lower tooth)
+        o.append(f'<path d="M100 110 v4 M91 115 q9 7 18 0" fill="none" stroke="{INK}" stroke-width="3" stroke-linecap="round"/><rect x="95.5" y="116" width="9" height="8" rx="2" fill="{WHITE}" stroke="{INK}" stroke-width="2.5"/>')
     return ''.join(o)
 
 BIN = (f'<path d="M46 138 h108 l-9 48 a9 9 0 0 1 -9 7 h-72 a9 9 0 0 1 -9 -7 z" fill="{BLUE}" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'

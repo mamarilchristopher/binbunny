@@ -10,6 +10,8 @@ Also added 11 December 2026: `rummaging-loop`, from Chris's pose reference and a
 
 Added 11 December 2026 for Play fetch, approved by Chris: `fetch-catch` (a left swipe feeds a photo) and `sad-keep` (a right swipe keeps it). Both start and end on idle's first frame, pixel for pixel, so they can restart on every swipe. In the app as `assets/mascot/anim/bin-bunny-fetch-catch-transparent.webp` and `bin-bunny-sad-keep-transparent.webp`, played by `FetchBunny`. Reduce Motion stills: `bin-bunny-fetch-512.png` (t = 0.56 s), `bin-bunny-sad-512.png` (t = 0.95 s) and `bin-bunny-idle-clip-512.png` (idle at 0 s), all cut the same way as the rummaging still, so they line up with each other.
 
+Changed 12 December 2026, at Chris's request: the full pose now shows the same smile and two upper front teeth as idle and the logo. The old tilted paper scrap at the corner of its mouth read as a crooked lower tooth. `full-loop`, `shred-munch-loop` and `munch-carrot` were rendered again; all joins below still match.
+
 ## The set
 
 | Clip | Type | Length | Where it plays | Starts on | Ends on |
