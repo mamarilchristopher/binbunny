@@ -6,6 +6,8 @@ This file replaces the earlier `bin-bunny-shredding-notes.md`.
 
 Added 11 December 2026, at Chris's request: `munch-carrot` and `shred-munch-loop`, drawn by `source/anims.py` from the same parts. The bites play 1.5 times faster than drawn (`BITE_SPEED`); Chris picked that speed from a preview. The carrot's leaves are Ink because the palette has no green. Only `shred-munch-loop` is in the app (`assets/mascot/anim`); its MP4 and the one-shot's files are not stored, as the script renders them.
 
+Also added 11 December 2026: `rummaging-loop`, from Chris's pose reference and approved from a preview. The app shows "rummaging" where it said "sniffing", so this loop replaces `sniffing-loop` on Scan. Its still for Reduce Motion is `assets/mascot/bin-bunny-rummaging-512.png`, the loop's first frame cropped to the mascot's box. `sniffing-loop` and its still stay in the folder but are no longer in the app.
+
 ## The set
 
 | Clip | Type | Length | Where it plays | Starts on | Ends on |
@@ -21,6 +23,7 @@ Added 11 December 2026, at Chris's request: `munch-carrot` and `shred-munch-loop
 | `wake-up` | One-shot | 2.0 s | When the user comes back to a sleeping Bin Bunny | Asleep | Idle |
 | `munch-carrot` | One-shot | 3.0 s | Inside `shred-munch-loop`. Spots a carrot in the bin, dives for it, four quick bites, tosses the leaves back in | Full | Idle |
 | `shred-munch-loop` | Loop | 6.5 s | Cleared, only after iOS confirms the delete: `shredding` then `munch-carrot`, round and round | Idle | Idle |
+| `rummaging-loop` | Loop | 3.6 s | Scan, in place of `sniffing-loop`. Head down in the bin, tail up, back feet kicking, clutter flung out; then a hop out, a flip and a head-first dive back in | Tail up | Tail up |
 
 ## What chains cleanly
 

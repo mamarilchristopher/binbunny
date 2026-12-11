@@ -4,14 +4,14 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, StyleSheet, View, type ImageRequireSource } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
-export type BunnyState = 'idle' | 'sniffing' | 'hungry' | 'shredding' | 'full' | 'asleep';
+export type BunnyState = 'idle' | 'rummaging' | 'hungry' | 'shredding' | 'full' | 'asleep';
 type RestState = Exclude<BunnyState, 'shredding'>;
 type OneShot = 'hello';
 
 // Still poses, 512 px, from the brand pack. Used when motion is off or the screen is hidden.
 const STILLS: Record<BunnyState, ImageRequireSource> = {
   idle: require('@/assets/mascot/bin-bunny-idle-512.png'),
-  sniffing: require('@/assets/mascot/bin-bunny-sniffing-512.png'),
+  rummaging: require('@/assets/mascot/bin-bunny-rummaging-512.png'),
   hungry: require('@/assets/mascot/bin-bunny-hungry-512.png'),
   shredding: require('@/assets/mascot/bin-bunny-shredding-512.png'),
   full: require('@/assets/mascot/bin-bunny-full-512.png'),
@@ -21,7 +21,8 @@ const STILLS: Record<BunnyState, ImageRequireSource> = {
 // Animated clips from the brand pack (brand/animations/ANIMATIONS.md): 720 px transparent WebP.
 const LOOPS: Record<RestState, ImageRequireSource> = {
   idle: require('@/assets/mascot/anim/bin-bunny-idle-loop-transparent.webp'),
-  sniffing: require('@/assets/mascot/anim/bin-bunny-sniffing-loop-transparent.webp'),
+  // Head down in the bin, tail up, feet kicking, then a hop and a dive back in (decision 71).
+  rummaging: require('@/assets/mascot/anim/bin-bunny-rummaging-loop-transparent.webp'),
   hungry: require('@/assets/mascot/anim/bin-bunny-hungry-loop-transparent.webp'),
   full: require('@/assets/mascot/anim/bin-bunny-full-loop-transparent.webp'),
   asleep: require('@/assets/mascot/anim/bin-bunny-asleep-loop-transparent.webp'),
@@ -41,7 +42,7 @@ const SHRED_MUNCH_LOOP: ImageRequireSource = require('@/assets/mascot/anim/bin-b
 
 const LABELS: Record<BunnyState, string> = {
   idle: 'Bin Bunny peeking out of a blue bin',
-  sniffing: 'Bin Bunny rummaging through your photos',
+  rummaging: 'Bin Bunny rummaging through your photos',
   hungry: 'Bin Bunny, hungry for clutter',
   shredding: 'Bin Bunny munching clutter',
   full: 'Bin Bunny, full and happy',
