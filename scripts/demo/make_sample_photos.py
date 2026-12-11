@@ -2,11 +2,15 @@
 
 Every image is drawn from shapes and invented text. None comes from a real photo library.
 Output: assets/demo/<pack>-NN.jpg and src/features/demo/samples.ts (the list the demo loads).
+Each sample also carries the classifier labels and word-search flags the phone's scan would
+plausibly give it, so the demo's word search behaves like the app's (src/features/search/words.ts).
+Photos in no pack ("other-NN") only show up in word search.
 
 Run from the repo root:  python3 scripts/demo/make_sample_photos.py
 Needs Pillow and numpy. Uses the Inter and DejaVu fonts found on most Linux machines.
 """
 
+import json
 import math
 import random
 from pathlib import Path
@@ -22,6 +26,16 @@ INTER = "/usr/share/fonts/opentype/inter/Inter-{}.otf"
 MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono{}.ttf"
 
 rng = random.Random(20261211)
+
+# Labels and flags for the image being drawn. `main` resets them before each image.
+TAGS = {"labels": [], "flags": []}
+
+
+def tag(labels=(), flags=()):
+    """Records what the phone's scan would find in the current image. Uses no random numbers,
+    so adding tags never changes an image."""
+    TAGS["labels"] += [l for l in labels if l not in TAGS["labels"]]
+    TAGS["flags"] += [f for f in flags if f not in TAGS["flags"]]
 
 
 def font(size, weight="Regular"):
@@ -226,6 +240,7 @@ def shot_game():
     img = Image.fromarray(np.repeat(arr, w, axis=1).astype(np.uint8))
     d = ImageDraw.Draw(img)
     status_bar(d, w, dark=True)
+    tag(flags=["game"])
     d.text((w // 2, 170), f"LEVEL {rng.randint(3, 48)}", font=font(34, "Bold"), fill="white", anchor="mm")
     d.text((w // 2, 215), "COMPLETE!", font=font(26, "Bold"), fill=(255, 230, 80), anchor="mm")
     for i in range(3):
@@ -262,6 +277,7 @@ def shot_calendar():
     img = Image.new("RGB", SHOT, (255, 255, 255))
     d = ImageDraw.Draw(img)
     status_bar(d, w)
+    tag(labels=["calendar"])
     d.text((16, 50), rng.choice(["March", "July", "October", "January"]), font=font(28, "Bold"), fill=(255, 59, 48))
     for i, day in enumerate("SMTWTFS"):
         d.text((26 + i * 38, 100), day, font=font(12, "SemiBold"), fill=(140, 140, 140), anchor="mm")
@@ -318,6 +334,8 @@ def shot_shopping():
     d.rectangle((0, 40, w, 84), fill=accent)
     d.text((16, 52), {"product": "Shop", "cart": "My Cart (2)", "placed": "Order", "tracking": "Track order"}[kind],
            font=font(18, "Bold"), fill="white")
+    tag(flags={"product": ["shopping", "cart", "amounts"], "cart": ["cart", "check", "amounts"],
+               "placed": ["shopping", "amounts"], "tracking": ["shopping", "shipping", "delivery"]}[kind])
     if kind == "product":
         c = tuple(rng.randint(120, 230) for _ in range(3))
         d.rectangle((0, 84, w, 330), fill=(245, 245, 245))
@@ -418,6 +436,7 @@ def receipt():
                         ("WATER 1L", 25), ("NOODLES", 18.75), ("MILK", 89), ("SUGAR 1KG", 72), ("CANDLES", 30),
                         ("SHAMPOO", 120), ("BATTERY AA", 75)], rng.randint(5, 9))
     lines = len(items)
+    tag(labels=["receipt"], flags=["receipt_totals", "amounts"])
     paper = Image.new("RGB", (300, 300 + lines * 26), (250, 248, 242))
     d = ImageDraw.Draw(paper)
     d.text((150, 26), store, font=mono(20, True), fill=(40, 40, 40), anchor="mm")
@@ -446,6 +465,8 @@ def receipt():
 
 def ticket():
     kind = rng.choice(["boarding", "cinema", "concert"])
+    tag(labels=["ticket"], flags={"boarding": ["tickets", "ticket_words"], "cinema": ["tickets", "ticket_words"],
+                                  "concert": ["amounts"]}[kind])
     if kind == "boarding":
         paper = Image.new("RGB", (420, 200), (255, 255, 255))
         d = ImageDraw.Draw(paper)
@@ -507,13 +528,15 @@ def draw_qr(d, x, y, size, color=(0, 0, 0)):
 
 def code():
     kind = rng.choice(["qr_screen", "qr_paper", "barcode"])
+    tag(flags=["barcode"])
     if kind == "qr_screen":
         w, h = SHOT
         img = Image.new("RGB", SHOT, (255, 255, 255))
         d = ImageDraw.Draw(img)
         status_bar(d, w)
-        d.text((w // 2, 90), rng.choice(["Scan to pay", "Your QR code", "Wi-Fi guest access", "Event check-in"]),
-               font=font(20, "Bold"), fill="black", anchor="mm")
+        title = rng.choice(["Scan to pay", "Your QR code", "Wi-Fi guest access", "Event check-in"])
+        tag(flags={"Your QR code": ["code"], "Event check-in": ["check"]}.get(title, []))
+        d.text((w // 2, 90), title, font=font(20, "Bold"), fill="black", anchor="mm")
         draw_qr(d, 50, 190, 200)
         d.text((w // 2, 430), "Show this code at the counter", font=font(13), fill=(120, 120, 120), anchor="mm")
         home_bar(d, w, h)
@@ -546,7 +569,9 @@ def menu():
         img = noise(img, 10)
         d = ImageDraw.Draw(img)
         d.rectangle((0, 0, w - 1, h - 1), outline=(120, 90, 60), width=14)
-        d.text((w // 2, 56), rng.choice(["MENU", "TODAY", "MERIENDA", "DRINKS"]), font=font(34, "Bold"), fill=(245, 240, 220), anchor="mm")
+        title = rng.choice(["MENU", "TODAY", "MERIENDA", "DRINKS"])
+        tag(flags=["price_list"] + (["menu"] if title == "MENU" else []))
+        d.text((w // 2, 56), title, font=font(34, "Bold"), fill=(245, 240, 220), anchor="mm")
         items = rng.sample(["Adobo rice", "Pancit", "Iced coffee", "Halo-halo", "Turon", "Siopao", "Lumpia", "Mango shake",
                             "Garlic rice", "Tapsilog", "Lugaw", "Calamansi juice"], 8)
         for i, item in enumerate(items):
@@ -554,8 +579,9 @@ def menu():
             d.text((40, y), item, font=font(17, "Medium"), fill=(240, 235, 215))
             d.text((w - 40, y), str(rng.choice([35, 45, 60, 85, 99, 120, 150])), font=font(17, "Bold"), fill=(255, 210, 120), anchor="ra")
         return as_camera_photo(img.rotate(rng.uniform(-4, 4), resample=Image.BICUBIC, fillcolor=(60, 50, 40)), blur=0.8)
-    tag = Image.new("RGB", (300, 170), rng.choice([(255, 225, 60), (255, 255, 255), (255, 120, 120)]))
-    d = ImageDraw.Draw(tag)
+    tag(flags=["amounts"])
+    price_tag = Image.new("RGB", (300, 170), rng.choice([(255, 225, 60), (255, 255, 255), (255, 120, 120)]))
+    d = ImageDraw.Draw(price_tag)
     d.text((16, 14), rng.choice(["DISH SOAP 500ML", "INSTANT NOODLES", "SNACK PACK", "SOY SAUCE 1L"]), font=font(14, "Bold"), fill="black")
     price = rng.choice([19.75, 49.75, 89.5, 129.0, 54.25])
     d.text((150, 92), peso(price), font=font(46, "Bold"), fill=(200, 20, 20), anchor="mm")
@@ -565,13 +591,14 @@ def menu():
     for i in range(4):
         y = 60 + i * 110
         d2.rectangle((0, y, PHOTO[0], y + 70), fill=tuple(rng.randint(80, 230) for _ in range(3)))
-    return as_camera_photo(place_paper(noise(bg, 8), tag, scale=0.72), blur=0.7)
+    return as_camera_photo(place_paper(noise(bg, 8), price_tag, scale=0.72), blur=0.7)
 
 
 def document():
     paper = Image.new("RGB", (300, 400), (252, 252, 250))
     d = ImageDraw.Draw(paper)
     title = rng.choice(["NOTICE", "Meeting notes", "Application form", "Schedule", "Reminder", "Certificate"])
+    tag(labels=["document", "printed_page"], flags=["calendar"] if title == "Schedule" else [])
     d.text((24, 26), title, font=font(20, "Bold"), fill=(30, 30, 30))
     d.line((24, 56, 276, 56), fill=(60, 60, 60), width=2)
     y = 72
@@ -591,6 +618,8 @@ def sign():
     img = noise(Image.new("RGB", PHOTO, wall), 14)
     d = ImageDraw.Draw(img)
     kind = rng.choice(["sale", "exit", "open", "poster", "parking"])
+    tag(labels=["sign"] + (["street_sign"] if kind == "parking" else []),
+        flags={"sale": ["promo"], "poster": ["music"]}.get(kind, []))
     if kind == "sale":
         d.rectangle((30, 130, w - 30, 330), fill=(220, 30, 40))
         d.text((w // 2, 200), "SALE", font=font(70, "Bold"), fill="white", anchor="mm")
@@ -645,6 +674,479 @@ def blurry():
     return noise(img.filter(ImageFilter.GaussianBlur(rng.uniform(9, 16))), 6)
 
 
+# ---------- other photos: in no pack, found only by word search ----------
+
+def sky_and_ground(sky=None, ground=None, horizon=None):
+    w, h = PHOTO
+    sky = np.array(sky or (rng.randint(110, 170), rng.randint(170, 210), rng.randint(220, 250)))
+    ground = np.array(ground or (rng.randint(90, 130), rng.randint(90, 120), rng.randint(80, 110)))
+    horizon = horizon or rng.randint(200, 260)
+    ys = np.arange(h)[:, None, None]
+    shade = np.clip((ys - horizon) / (h - horizon), 0, 1)
+    arr = np.where(ys < horizon, sky * (0.85 + 0.15 * ys / horizon), ground * (1 - 0.25 * shade))
+    return Image.fromarray((arr * np.ones((h, w, 3))).astype(np.uint8))
+
+
+def car_photo():
+    tag(labels=["car", "automobile", "vehicle", "license_plate"])
+    img = sky_and_ground(ground=(70, 72, 76))
+    d = ImageDraw.Draw(img)
+    w, h = PHOTO
+    body = rng.choice([(200, 30, 40), (30, 70, 160), (235, 235, 235), (40, 40, 44), (240, 180, 20)])
+    y = 250
+    d.rounded_rectangle((30, y + 40, w - 30, y + 130), 26, fill=body)
+    d.polygon([(85, y + 45), (125, y - 10), (w - 125, y - 10), (w - 80, y + 45)], fill=body)
+    d.polygon([(100, y + 40), (132, y), (w // 2 - 4, y), (w // 2 - 4, y + 40)], fill=(170, 200, 225))
+    d.polygon([(w // 2 + 4, y + 40), (w // 2 + 4, y), (w - 132, y), (w - 98, y + 40)], fill=(170, 200, 225))
+    for cx in (95, w - 95):
+        d.ellipse((cx - 34, y + 100, cx + 34, y + 168), fill=(25, 25, 25))
+        d.ellipse((cx - 15, y + 119, cx + 15, y + 149), fill=(160, 160, 165))
+    d.rectangle((w // 2 - 40, y + 92, w // 2 + 40, y + 114), fill=(250, 250, 250), outline=(40, 40, 40))
+    d.text((w // 2, y + 103), f"{''.join(rng.choice('ABCDEFGHJKLMNPRSTUVWXYZ') for _ in range(3))} {rng.randint(1000, 9999)}",
+           font=font(13, "Bold"), fill=(20, 20, 20), anchor="mm")
+    return as_camera_photo(img, blur=0.7)
+
+
+def pet_photo(kind):
+    w, h = PHOTO
+    floor = rng.choice([(196, 160, 120), (150, 170, 120), (210, 200, 190)])
+    img = noise(Image.new("RGB", PHOTO, floor), 10)
+    d = ImageDraw.Draw(img)
+    fur = rng.choice([(150, 100, 60), (230, 200, 150), (60, 50, 45), (200, 120, 50)])
+    dark = tuple(max(0, c - 70) for c in fur)
+    cx, cy = w // 2, 270
+    d.ellipse((cx - 120, cy + 10, cx + 120, cy + 170), fill=fur)  # body
+    d.ellipse((cx - 85, cy - 120, cx + 85, cy + 40), fill=fur)  # head
+    if kind == "dog":
+        tag(labels=["dog", "animal"])
+        d.ellipse((cx - 115, cy - 110, cx - 55, cy - 10), fill=dark)  # floppy ears
+        d.ellipse((cx + 55, cy - 110, cx + 115, cy - 10), fill=dark)
+        d.ellipse((cx - 40, cy - 20, cx + 40, cy + 30), fill=tuple(min(255, c + 40) for c in fur))
+        d.ellipse((cx - 14, cy - 18, cx + 14, cy + 2), fill=(30, 25, 25))
+        d.arc((cx - 26, cy - 4, cx + 26, cy + 22), 20, 160, fill=(30, 25, 25), width=3)
+    else:
+        tag(labels=["cat", "adult_cat", "animal"])
+        d.polygon([(cx - 80, cy - 60), (cx - 70, cy - 150), (cx - 20, cy - 105)], fill=fur)  # pointy ears
+        d.polygon([(cx + 80, cy - 60), (cx + 70, cy - 150), (cx + 20, cy - 105)], fill=fur)
+        d.polygon([(cx - 8, cy - 8), (cx + 8, cy - 8), (cx, cy + 2)], fill=(230, 130, 140))
+        for side in (-1, 1):
+            for k in (-1, 0, 1):
+                d.line((cx + side * 20, cy + k * 6, cx + side * 80, cy - 6 + k * 12), fill=(250, 250, 250), width=1)
+    for ex in (cx - 34, cx + 34):
+        d.ellipse((ex - 12, cy - 62, ex + 12, cy - 38), fill=(25, 25, 25))
+        d.ellipse((ex - 4, cy - 58, ex + 2, cy - 52), fill="white")
+    return as_camera_photo(img, blur=1.0)
+
+
+def pool_photo():
+    tag(labels=["pool", "swimming"])
+    w, h = PHOTO
+    img = noise(Image.new("RGB", PHOTO, (225, 215, 195)), 8)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((30, 120, w - 30, h - 60), 18, fill=(40, 160, 210), outline=(250, 250, 250), width=8)
+    for i in range(14):
+        y = 140 + i * 20
+        d.arc((40 + (i % 3) * 30, y, 160 + (i % 3) * 30, y + 16), 200, 340, fill=(150, 220, 245), width=2)
+        d.arc((170 + (i % 2) * 20, y + 6, 300, y + 22), 200, 340, fill=(150, 220, 245), width=2)
+    d.rectangle((w // 2 - 60, 60, w // 2 + 60, 100), fill=(250, 250, 250))
+    d.ellipse((w - 110, 50, w - 40, 120), fill=(240, 90, 80))
+    return as_camera_photo(img, blur=0.8)
+
+
+def drink_photo(kind):
+    w, h = PHOTO
+    img = table_background(PHOTO)
+    d = ImageDraw.Draw(img)
+    cx = w // 2
+    if kind == "coffee":
+        tag(labels=["coffee", "drink", "mug", "cup"])
+        d.ellipse((cx - 120, 300, cx + 120, 360), fill=(245, 245, 240))  # saucer
+        d.rectangle((cx - 80, 170, cx + 80, 330), fill=rng.choice([(250, 250, 250), (60, 120, 160), (200, 80, 60)]))
+        d.ellipse((cx - 80, 150, cx + 80, 190), fill=(110, 70, 40))
+        d.ellipse((cx - 50, 160, cx + 50, 180), fill=(200, 160, 120))
+        d.arc((cx + 60, 200, cx + 130, 280), 270, 90, fill=(240, 240, 240), width=14)
+    else:
+        tag(labels=["juice", "drink", "drinking_glass"])
+        liquid = rng.choice([(255, 170, 40), (230, 60, 90), (120, 200, 90)])
+        d.polygon([(cx - 70, 130), (cx + 70, 130), (cx + 55, 380), (cx - 55, 380)], fill=(225, 235, 240))
+        d.polygon([(cx - 64, 170), (cx + 64, 170), (cx + 52, 372), (cx - 52, 372)], fill=liquid)
+        d.line((cx + 20, 80, cx - 10, 330), fill=(240, 240, 240), width=8)
+        d.ellipse((cx + 30, 110, cx + 90, 170), fill=(250, 220, 60))
+    return as_camera_photo(img, blur=0.9)
+
+
+def plate_photo():
+    tag(labels=["food", "plate", "tableware", "fork", "utensil"])
+    w, h = PHOTO
+    img = table_background(PHOTO)
+    d = ImageDraw.Draw(img)
+    cx, cy = w // 2, h // 2 + 10
+    d.ellipse((cx - 150, cy - 150, cx + 150, cy + 150), fill=(248, 248, 245))
+    d.ellipse((cx - 110, cy - 110, cx + 110, cy + 110), fill=(238, 238, 232))
+    d.ellipse((cx - 80, cy - 60, cx + 20, cy + 40), fill=(250, 250, 245))  # rice
+    for _ in range(5):
+        x, y = rng.randint(cx - 10, cx + 60), rng.randint(cy - 50, cy + 50)
+        d.ellipse((x - 26, y - 18, x + 26, y + 18), fill=rng.choice([(140, 70, 30), (170, 90, 40), (90, 140, 60)]))
+    d.rectangle((cx + 170, cy - 140, cx + 178, cy + 140), fill=(200, 200, 205))  # fork
+    for k in range(4):
+        d.rectangle((cx + 164 + k * 6, cy - 170, cx + 167 + k * 6, cy - 136), fill=(200, 200, 205))
+    return as_camera_photo(img, blur=0.8)
+
+
+def sweets_photo(kind):
+    w, h = PHOTO
+    img = table_background(PHOTO)
+    d = ImageDraw.Draw(img)
+    cx = w // 2
+    if kind == "cake":
+        tag(labels=["cake", "dessert", "baked_goods"])
+        d.ellipse((cx - 150, 330, cx + 150, 390), fill=(245, 245, 245))
+        d.rectangle((cx - 110, 190, cx + 110, 350), fill=(250, 220, 230))
+        d.ellipse((cx - 110, 320, cx + 110, 380), fill=(250, 220, 230))
+        d.ellipse((cx - 110, 160, cx + 110, 220), fill=(255, 240, 245))
+        d.rectangle((cx - 110, 260, cx + 110, 274), fill=(170, 90, 60))
+        for k in range(5):
+            x = cx - 60 + k * 30
+            d.ellipse((x - 9, 170, x + 9, 188), fill=(220, 30, 60))
+    else:
+        tag(labels=["donut", "dessert", "pastry"])
+        for k in range(4):
+            x, y = 100 + (k % 2) * 160, 150 + (k // 2) * 170
+            icing = rng.choice([(240, 120, 170), (110, 70, 40), (250, 250, 250), (250, 200, 60)])
+            d.ellipse((x - 70, y - 70, x + 70, y + 70), fill=(215, 160, 90))
+            d.ellipse((x - 60, y - 62, x + 60, y + 58), fill=icing)
+            d.ellipse((x - 20, y - 20, x + 20, y + 20), fill=img.getpixel((x, y)))
+            for _ in range(10):
+                sx, sy = x + rng.randint(-45, 45), y + rng.randint(-45, 45)
+                if (sx - x) ** 2 + (sy - y) ** 2 > 500:
+                    d.line((sx, sy, sx + 6, sy + 3), fill=rng.choice([(60, 160, 230), (255, 255, 255), (250, 80, 80)]), width=3)
+    return as_camera_photo(img, blur=0.8)
+
+
+def books_photo():
+    tag(labels=["book", "bookshelf"])
+    w, h = PHOTO
+    img = noise(Image.new("RGB", PHOTO, (110, 80, 55)), 8)
+    d = ImageDraw.Draw(img)
+    for shelf in range(3):
+        y = 40 + shelf * 150
+        x = 20
+        while x < w - 30:
+            bw = rng.randint(18, 34)
+            bh = rng.randint(95, 130)
+            d.rectangle((x, y + 130 - bh, x + bw, y + 130), fill=tuple(rng.randint(40, 220) for _ in range(3)))
+            d.line((x + 4, y + 140 - bh, x + bw - 4, y + 140 - bh), fill=(240, 230, 200), width=2)
+            x += bw + 2
+        d.rectangle((0, y + 130, w, y + 142), fill=(80, 55, 35))
+    return as_camera_photo(img, blur=0.9)
+
+
+def tarmac_photo():
+    tag(labels=["airplane", "airport"])
+    img = sky_and_ground(ground=(95, 95, 100), horizon=250)
+    d = ImageDraw.Draw(img)
+    w, h = PHOTO
+    for x in range(0, w, 60):
+        d.rectangle((x, 400, x + 30, 410), fill=(240, 220, 80))
+    d.rounded_rectangle((40, 220, w - 30, 268), 24, fill=(245, 245, 248))  # fuselage
+    d.polygon([(w - 70, 222), (w - 30, 150), (w - 15, 150), (w - 40, 230)], fill=(30, 90, 170))  # tail
+    d.polygon([(150, 250), (260, 250), (190, 330), (160, 330)], fill=(225, 225, 230))  # wing
+    for k in range(10):
+        d.ellipse((90 + k * 22, 232, 100 + k * 22, 242), fill=(60, 80, 110))
+    d.ellipse((180, 300, 230, 330), fill=(200, 200, 205))
+    return as_camera_photo(img, blur=0.8)
+
+
+def town_photo(kind):
+    img = sky_and_ground(ground=(120, 118, 115), horizon=330)
+    d = ImageDraw.Draw(img)
+    w, h = PHOTO
+    if kind == "street":
+        tag(labels=["cityscape", "building", "street"])
+        x = 0
+        while x < w:
+            bw, bh = rng.randint(50, 90), rng.randint(140, 290)
+            c = tuple(rng.randint(150, 230) for _ in range(3))
+            d.rectangle((x, 330 - bh, x + bw, 330), fill=c)
+            for wy in range(330 - bh + 14, 320, 26):
+                for wx in range(x + 8, x + bw - 12, 18):
+                    d.rectangle((wx, wy, wx + 9, wy + 13), fill=(90, 120, 150))
+            x += bw + 4
+        d.polygon([(w // 2 - 20, 330), (w // 2 + 20, 330), (w, h), (0, h)], fill=(80, 80, 85))
+    else:
+        tag(labels=["storefront", "building", "street"])
+        d.rectangle((20, 80, w - 20, 330), fill=rng.choice([(230, 220, 200), (200, 90, 70), (70, 110, 90)]))
+        d.rectangle((40, 100, w - 40, 150), fill=(30, 30, 35))
+        d.text((w // 2, 125), rng.choice(["BAKERY", "HARDWARE", "BOUTIQUE", "PHARMACY"]), font=font(26, "Bold"),
+               fill=(250, 230, 160), anchor="mm")
+        d.rectangle((50, 175, 160, 330), fill=(160, 200, 220))
+        d.rectangle((200, 175, w - 50, 300), fill=(160, 200, 220))
+        for k in range(8):
+            d.polygon([(20 + k * 40, 150), (60 + k * 40, 150), (55 + k * 40, 170), (25 + k * 40, 170)],
+                      fill=(220, 50, 50) if k % 2 else (250, 250, 250))
+    return as_camera_photo(img, blur=0.8)
+
+
+def stage_photo():
+    tag(labels=["concert", "stadium"])
+    w, h = PHOTO
+    img = Image.new("RGB", PHOTO, (12, 10, 25))
+    d = ImageDraw.Draw(img)
+    for k in range(6):
+        x = 30 + k * 60
+        c = rng.choice([(255, 60, 160), (60, 160, 255), (255, 210, 60), (120, 255, 160)])
+        d.polygon([(x, 0), (x + 14, 0), (x + 90, 330), (x - 70, 330)], fill=tuple(v // 3 for v in c))
+    d.rectangle((0, 300, w, 340), fill=(40, 35, 50))
+    img = img.filter(ImageFilter.GaussianBlur(6))
+    d = ImageDraw.Draw(img)
+    for k in range(40):  # crowd silhouettes, seen from behind
+        x, y = rng.randint(-10, w + 10), rng.randint(360, 470)
+        d.ellipse((x - 16, y - 18, x + 16, y + 14), fill=(5, 5, 8))
+        d.rectangle((x - 24, y + 10, x + 24, h), fill=(5, 5, 8))
+    return noise(img, 8)
+
+
+def boardgame_photo():
+    tag(labels=["board_game", "games"])
+    w, h = PHOTO
+    img = table_background(PHOTO)
+    d = ImageDraw.Draw(img)
+    size, x0, y0 = 280, 40, 100
+    cell = size // 8
+    for r in range(8):
+        for c in range(8):
+            d.rectangle((x0 + c * cell, y0 + r * cell, x0 + (c + 1) * cell, y0 + (r + 1) * cell),
+                        fill=(240, 220, 180) if (r + c) % 2 == 0 else (120, 80, 50))
+    for r in list(range(3)) + list(range(5, 8)):
+        for c in range(8):
+            if (r + c) % 2 == 1:
+                col = (200, 30, 30) if r < 3 else (30, 30, 30)
+                d.ellipse((x0 + c * cell + 4, y0 + r * cell + 4, x0 + (c + 1) * cell - 4, y0 + (r + 1) * cell - 4), fill=col)
+    return as_camera_photo(img, blur=0.7)
+
+
+def shot_video_app(with_comments):
+    """A made-up short-video app screenshot. No real app's name or look."""
+    w, h = SHOT
+    tag(flags=["comments"] if with_comments else [])
+    c1 = np.array([rng.randint(40, 200) for _ in range(3)])
+    c2 = np.array([rng.randint(40, 200) for _ in range(3)])
+    grad = np.linspace(0, 1, h)[:, None, None]
+    img = Image.fromarray(np.repeat(c1 * (1 - grad) + c2 * grad, w, axis=1).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+    status_bar(d, w, dark=True)
+    for _ in range(4):
+        x, y, r = rng.randint(30, w - 30), rng.randint(120, 420), rng.randint(30, 80)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=tuple(rng.randint(80, 255) for _ in range(3)))
+    d.text((16, 60), "Clips", font=font(16, "Bold"), fill="white")
+    d.text((16, 80), f"@user{rng.randint(1000, 9999)}", font=font(12), fill=(230, 230, 230))
+    for k, label in enumerate(["♥", "…", "↗"]):
+        d.ellipse((w - 52, 300 + k * 62, w - 16, 336 + k * 62), fill=(255, 255, 255, 80), outline="white")
+    d.text((w - 34, 360), f"{rng.randint(1, 99)}K", font=font(11, "Bold"), fill="white", anchor="mm")
+    if with_comments:
+        d.rounded_rectangle((0, h - 270, w, h), 16, fill=(255, 255, 255))
+        d.text((w // 2, h - 252), f"{rng.randint(120, 4800):,} comments", font=font(13, "Bold"), fill="black", anchor="mm")
+        for k in range(4):
+            y = h - 222 + k * 46
+            d.ellipse((14, y, 42, y + 28), fill=tuple(rng.randint(100, 230) for _ in range(3)))
+            text_lines(d, 52, y + 2, 200, 2, (130, 130, 130), gap=12, height=5)
+            d.text((52, y + 28), "Reply", font=font(10, "SemiBold"), fill=(150, 150, 150))
+        d.rounded_rectangle((12, h - 40, w - 12, h - 14), 13, fill=(240, 240, 240))
+        d.text((24, h - 34), "Add comment…", font=font(11), fill=(150, 150, 150))
+    else:
+        text_lines(d, 16, h - 120, 200, 2, (240, 240, 240), gap=14, height=6)
+        home_bar(d, w, h, dark=True)
+    return img
+
+
+def shot_promo():
+    w, h = SHOT
+    tag(flags=["promo", "code", "amounts"])
+    accent = rng.choice([(230, 40, 90), (255, 120, 0), (120, 60, 220)])
+    img = Image.new("RGB", SHOT, (255, 245, 235))
+    d = ImageDraw.Draw(img)
+    status_bar(d, w)
+    d.rectangle((0, 40, w, 250), fill=accent)
+    d.text((w // 2, 110), rng.choice(["MEGA SALE", "PAYDAY SALE", "12.12 DEALS"]), font=font(30, "Bold"), fill="white", anchor="mm")
+    d.text((w // 2, 160), f"UP TO {rng.choice([50, 60, 70])}% OFF", font=font(22, "Bold"), fill=(255, 235, 120), anchor="mm")
+    d.text((w // 2, 205), "Today only", font=font(14), fill="white", anchor="mm")
+    d.rounded_rectangle((24, 280, w - 24, 380), 12, outline=accent, width=3, fill="white")
+    d.text((w // 2, 306), "Use promo code", font=font(13), fill=(100, 100, 100), anchor="mm")
+    d.text((w // 2, 344), f"SAVE{rng.randint(10, 99)}", font=mono(28, True), fill=accent, anchor="mm")
+    d.text((w // 2, 420), f"Min. spend {peso(rng.choice([500, 999, 1500]))}", font=font(13), fill=(100, 100, 100), anchor="mm")
+    home_bar(d, w, h)
+    return img
+
+
+def shot_eats():
+    w, h = SHOT
+    tag(flags=["eats", "delivery", "amounts"])
+    accent = rng.choice([(0, 170, 80), (230, 30, 110), (20, 20, 20)])
+    img = Image.new("RGB", SHOT, (255, 255, 255))
+    d = ImageDraw.Draw(img)
+    status_bar(d, w)
+    d.text((16, 50), "Eats", font=font(22, "Bold"), fill=accent)
+    d.text((16, 82), "Your order is on the way", font=font(16, "SemiBold"), fill="black")
+    d.rounded_rectangle((16, 116, w - 16, 260), 12, fill=(225, 235, 225))
+    d.line((40, 230, 120, 170, 200, 190, 260, 140), fill=accent, width=5)
+    d.ellipse((252, 132, 268, 148), fill=accent)
+    d.text((16, 280), f"Rider arriving in {rng.randint(5, 25)} min", font=font(14, "SemiBold"), fill="black")
+    y = 320
+    for item, price in rng.sample([("Chicken meal", 189), ("Milk tea", 120), ("Burger", 155), ("Fries", 79), ("Pancit", 145)], 2):
+        d.text((16, y), f"1× {item}", font=font(14), fill="black")
+        d.text((w - 16, y), peso(price), font=font(14), fill="black", anchor="ra")
+        y += 28
+    d.text((16, y + 6), "Delivery fee", font=font(14), fill=(110, 110, 110))
+    d.text((w - 16, y + 6), peso(49), font=font(14), fill=(110, 110, 110), anchor="ra")
+    home_bar(d, w, h)
+    return img
+
+
+def shot_size_chart():
+    w, h = SHOT
+    tag(flags=["size", "shopping"])
+    img = Image.new("RGB", SHOT, (255, 255, 255))
+    d = ImageDraw.Draw(img)
+    status_bar(d, w)
+    d.text((16, 54), "Size chart", font=font(22, "Bold"), fill="black")
+    cols = ["Size", "Chest", "Length"]
+    rows = [("S", 88, 66), ("M", 94, 69), ("L", 100, 72), ("XL", 106, 75), ("XXL", 112, 78)]
+    for i, c in enumerate(cols):
+        d.text((30 + i * 90, 110), c, font=font(14, "Bold"), fill="black")
+    for r, row in enumerate(rows):
+        y = 145 + r * 40
+        d.rectangle((16, y - 8, w - 16, y + 26), fill=(246, 246, 246) if r % 2 == 0 else (255, 255, 255))
+        for i, v in enumerate(row):
+            d.text((30 + i * 90, y), str(v), font=font(14), fill=(40, 40, 40))
+    d.text((16, 370), "Measurements in cm", font=font(12), fill=(120, 120, 120))
+    home_bar(d, w, h)
+    return img
+
+
+def shot_payment():
+    w, h = SHOT
+    tag(flags=["reference", "amounts"])
+    accent = rng.choice([(0, 110, 230), (20, 150, 110), (90, 70, 200)])
+    img = Image.new("RGB", SHOT, (245, 247, 250))
+    d = ImageDraw.Draw(img)
+    status_bar(d, w)
+    d.rectangle((0, 40, w, 90), fill=accent)
+    d.text((w // 2, 65), "Wallet", font=font(18, "Bold"), fill="white", anchor="mm")
+    d.ellipse((w // 2 - 36, 120, w // 2 + 36, 192), fill=(52, 199, 89))
+    d.line((w // 2 - 16, 156, w // 2 - 4, 170, w // 2 + 18, 142), fill="white", width=6)
+    d.text((w // 2, 222), "Sent successfully", font=font(18, "Bold"), fill="black", anchor="mm")
+    d.text((w // 2, 262), peso(rng.choice([250, 500, 1200, 3500])), font=font(30, "Bold"), fill="black", anchor="mm")
+    for i, (k, v) in enumerate([("To", rng.choice(["J. Cruz", "M. Santos", "Kit R."])),
+                                ("Date", f"{rng.randint(1, 28)} Aug 2025"),
+                                ("Ref No.", f"{rng.randint(1000, 9999)} {rng.randint(100, 999)} {rng.randint(100000, 999999)}")]):
+        y = 320 + i * 40
+        d.text((24, y), k, font=font(13), fill=(110, 110, 110))
+        d.text((w - 24, y), v, font=font(13, "SemiBold"), fill="black", anchor="ra")
+    home_bar(d, w, h)
+    return img
+
+
+def invoice_photo():
+    tag(labels=["document", "printed_page"], flags=["invoice", "amounts", "business"])
+    paper = Image.new("RGB", (300, 400), (252, 252, 250))
+    d = ImageDraw.Draw(paper)
+    d.text((24, 24), "INVOICE", font=font(24, "Bold"), fill=(30, 30, 30))
+    d.text((24, 58), f"No. {rng.randint(1000, 9999)}", font=font(12), fill=(90, 90, 90))
+    d.text((276, 30), "Sample Trading Inc.", font=font(11, "SemiBold"), fill=(60, 60, 60), anchor="ra")
+    d.text((24, 92), "Bill to", font=font(11, "SemiBold"), fill=(90, 90, 90))
+    text_lines(d, 24, 110, 140, 2, (140, 140, 140), gap=12, height=5)
+    y = 160
+    for _ in range(4):
+        text_lines(d, 24, y, 150, 1, (120, 120, 120), height=6)
+        d.text((276, y - 4), f"{rng.randint(200, 9000):,}.00", font=mono(12), fill=(40, 40, 40), anchor="ra")
+        y += 28
+    d.line((24, y + 6, 276, y + 6), fill=(80, 80, 80), width=2)
+    d.text((24, y + 16), "Amount due", font=font(13, "Bold"), fill=(30, 30, 30))
+    d.text((276, y + 16), f"{rng.randint(5000, 40000):,}.00", font=mono(14, True), fill=(30, 30, 30), anchor="ra")
+    return as_camera_photo(place_paper(table_background(PHOTO), paper, scale=0.82), blur=0.6)
+
+
+def label_photo():
+    tag(flags=["label", "amounts"])
+    w, h = PHOTO
+    img = noise(Image.new("RGB", PHOTO, rng.choice([(200, 60, 50), (40, 110, 70), (240, 190, 40)])), 10)
+    d = ImageDraw.Draw(img)
+    d.rectangle((50, 60, w - 50, h - 60), fill=(255, 255, 255), outline=(20, 20, 20), width=3)
+    d.text((66, 76), "Nutrition Facts", font=font(26, "Bold"), fill="black")
+    d.line((66, 112, w - 66, 112), fill="black", width=6)
+    for i, (k, v) in enumerate([("Serving size", "30g"), ("Calories", "140"), ("Total Fat", "7g"), ("Sodium", "190mg"),
+                                ("Total Carbohydrate", "18g"), ("Protein", "2g")]):
+        y = 126 + i * 34
+        d.text((66, y), k, font=font(15, "SemiBold"), fill="black")
+        d.text((w - 66, y), v, font=font(15), fill="black", anchor="ra")
+        d.line((66, y + 28, w - 66, y + 28), fill=(60, 60, 60), width=1)
+    d.text((66, h - 110), "INGREDIENTS: CORN, OIL, SALT.", font=font(12), fill="black")
+    return as_camera_photo(img.rotate(rng.uniform(-6, 6), resample=Image.BICUBIC, fillcolor=(90, 90, 90)), blur=0.7)
+
+
+def business_card_photo():
+    tag(flags=["business"])
+    card = Image.new("RGB", (340, 200), rng.choice([(250, 250, 248), (30, 40, 60)]))
+    dark = card.getpixel((0, 0))[0] < 100
+    ink = (240, 240, 240) if dark else (30, 30, 30)
+    d = ImageDraw.Draw(card)
+    d.rectangle((0, 0, 12, 200), fill=rng.choice([(230, 120, 40), (40, 150, 200), (200, 40, 80)]))
+    d.text((30, 30), rng.choice(["Alex Rivera", "Sam Dela Cruz", "Jo Mendoza"]), font=font(22, "Bold"), fill=ink)
+    d.text((30, 62), "Business Development", font=font(13), fill=ink)
+    d.text((30, 120), "+63 900 000 0000", font=font(12), fill=ink)
+    d.text((30, 140), "hello@example.com", font=font(12), fill=ink)
+    d.text((30, 160), "Example Company Ltd", font=font(12, "SemiBold"), fill=ink)
+    return as_camera_photo(place_paper(table_background(PHOTO), card, scale=0.8), blur=0.6)
+
+
+def check_photo():
+    tag(labels=["checkbook"], flags=["check", "amounts"])
+    cheque = Image.new("RGB", (420, 190), (225, 240, 232))
+    d = ImageDraw.Draw(cheque)
+    d.text((16, 14), "SAMPLE BANK", font=font(14, "Bold"), fill=(20, 80, 60))
+    d.text((404, 14), f"No. {rng.randint(100000, 999999)}", font=mono(12), fill=(40, 40, 40), anchor="ra")
+    d.text((16, 60), "PAY TO THE ORDER OF", font=font(10, "SemiBold"), fill=(60, 60, 60))
+    d.line((150, 72, 300, 72), fill=(80, 80, 80))
+    d.rectangle((316, 52, 404, 76), outline=(80, 80, 80))
+    d.text((360, 64), f"{rng.randint(1000, 20000):,}.00", font=mono(12), fill=(20, 20, 20), anchor="mm")
+    d.line((16, 110, 404, 110), fill=(80, 80, 80))
+    d.line((250, 150, 404, 150), fill=(80, 80, 80))
+    d.text((16, 160), ":0000000: 000000000", font=mono(12), fill=(40, 40, 40))
+    return as_camera_photo(place_paper(table_background(PHOTO), cheque, scale=0.9), blur=0.6)
+
+
+def parcel_photo():
+    tag(labels=["cardboard_box"], flags=["shipping", "delivery"])
+    w, h = PHOTO
+    img = noise(Image.new("RGB", PHOTO, (190, 185, 178)), 10)
+    d = ImageDraw.Draw(img)
+    d.polygon([(40, 170), (w - 40, 170), (w - 20, 440), (20, 440)], fill=(196, 150, 100))
+    d.polygon([(40, 170), (w - 40, 170), (w - 70, 120), (70, 120)], fill=(215, 170, 120))
+    d.rectangle((w // 2 - 20, 120, w // 2 + 20, 440), fill=(170, 130, 85))
+    d.rectangle((80, 230, w - 80, 380), fill=(255, 255, 255))
+    d.text((92, 240), "SHIPPING LABEL", font=font(13, "Bold"), fill="black")
+    d.text((92, 262), "Out for delivery", font=font(11), fill=(60, 60, 60))
+    x = 92
+    while x < w - 100:
+        bw = rng.choice([1, 2, 3])
+        d.rectangle((x, 290, x + bw, 340), fill="black")
+        x += bw + rng.choice([1, 2])
+    d.text((92, 350), f"PH{rng.randint(10**9, 10**10 - 1)}", font=mono(11), fill="black")
+    return as_camera_photo(img, blur=0.7)
+
+
+OTHER = [
+    lambda: car_photo(), lambda: car_photo(), lambda: pet_photo("dog"), lambda: pet_photo("cat"),
+    lambda: pool_photo(), lambda: drink_photo("coffee"), lambda: drink_photo("juice"), lambda: plate_photo(),
+    lambda: plate_photo(), lambda: sweets_photo("cake"), lambda: sweets_photo("donuts"), lambda: books_photo(),
+    lambda: tarmac_photo(), lambda: town_photo("street"), lambda: town_photo("store"), lambda: stage_photo(),
+    lambda: boardgame_photo(), lambda: shot_video_app(True), lambda: shot_video_app(True), lambda: shot_promo(),
+    lambda: shot_promo(), lambda: shot_eats(), lambda: shot_eats(), lambda: shot_size_chart(),
+    lambda: shot_payment(), lambda: shot_payment(), lambda: invoice_photo(), lambda: label_photo(),
+    lambda: business_card_photo(), lambda: check_photo(), lambda: parcel_photo(),
+]
+
+
 OLD_SHOTS = [shot_settings, shot_weather, shot_map, shot_notes, shot_game, shot_article, shot_calendar, shot_music]
 
 PLAN = [
@@ -658,6 +1160,8 @@ PLAN = [
     ("documents", 8, lambda i: document()),
     ("signs", 6, lambda i: sign()),
     ("blurry", 10, lambda i: blurry()),
+    # Last, so the random numbers for the photos above stay the same.
+    (None, len(OTHER), lambda i: OTHER[i]()),
 ]
 
 SCREENSHOT_PACKS = {"old_screenshots", "shopping_screenshots", "chat_screenshots"}
@@ -670,29 +1174,38 @@ def main():
     rows = []
     for pack, count, make in PLAN:
         for i in range(count):
+            TAGS["labels"], TAGS["flags"] = [], []
             img = make(i).convert("RGB")
-            name = f"{pack.replace('_', '-')}-{i + 1:02d}.jpg"
+            name = f"{(pack or 'other').replace('_', '-')}-{i + 1:02d}.jpg"
             img.save(OUT / name, "JPEG", quality=72, optimize=True, progressive=True)
-            screenshot = pack in SCREENSHOT_PACKS or (pack == "codes" and img.size == SHOT)
-            rows.append((pack, name, img.width, img.height, screenshot))
+            screenshot = pack in SCREENSHOT_PACKS or img.size == SHOT
+            labels = (["screenshot"] if screenshot else []) + TAGS["labels"]
+            rows.append((pack, name, img.width, img.height, screenshot, labels, list(TAGS["flags"])))
     lines = [
         "// Made by scripts/demo/make_sample_photos.py. Do not edit by hand.",
         "// Drawn sample images for the browser demo. None comes from a real photo library.",
         "import type { ImageRequireSource } from 'react-native';",
         "",
         "export type Sample = {",
-        "  pack: string;",
+        "  /** The junk pack the photo belongs to, or null for a photo only word search finds. */",
+        "  pack: string | null;",
         "  image: ImageRequireSource;",
         "  width: number;",
         "  height: number;",
         "  screenshot: boolean;",
+        "  /** Classifier labels the phone's scan would plausibly give it. */",
+        "  labels: string[];",
+        "  /** Word-search flags the phone's scan would plausibly give it (Search.swift). */",
+        "  flags: string[];",
         "};",
         "",
         "export const SAMPLES: Sample[] = [",
     ]
-    for pack, name, w, h, shot in rows:
+    for pack, name, w, h, shot, labels, flags in rows:
+        pack_ts = "null" if pack is None else f"'{pack}'"
         lines.append(
-            f"  {{ pack: '{pack}', image: require('../../../assets/demo/{name}'), width: {w}, height: {h}, screenshot: {str(shot).lower()} }},"
+            f"  {{ pack: {pack_ts}, image: require('../../../assets/demo/{name}'), width: {w}, height: {h}, "
+            f"screenshot: {str(shot).lower()}, labels: {json.dumps(labels)}, flags: {json.dumps(flags)} }},"
         )
     lines += ["];", ""]
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)

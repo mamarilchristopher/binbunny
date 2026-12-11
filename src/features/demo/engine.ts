@@ -6,6 +6,8 @@ import type {
   LibrarySummary,
   Pack,
   ScanState,
+  SearchCount,
+  SearchQuery,
   TrashResult,
 } from '@modules/bin-bunny-photos';
 import type { EventSubscription } from 'expo';
@@ -45,8 +47,11 @@ const MIN_AGE_DAYS: Record<string, number> = {
 };
 
 type DemoAsset = Asset & {
-  pack: string;
+  /** Null for a photo that only word search finds. */
+  pack: string | null;
   screenshot: boolean;
+  labels: string[];
+  flags: string[];
   image: ImageRequireSource;
   /** Where in the scan Bin Bunny reaches this photo, from 0 to 1. */
   reachedAt: number;
@@ -65,22 +70,38 @@ function seededRandom(seed: number) {
   };
 }
 
+/** Every ninth photo was taken on today's date in an earlier year, for "on this day". */
+const ON_THIS_DAY_EVERY = 9;
+
+function onThisDay(now: number, yearsBack: number): number {
+  const date = new Date(now);
+  date.setFullYear(date.getFullYear() - yearsBack);
+  date.setHours(10 + yearsBack, 15, 0, 0);
+  return date.getTime();
+}
+
 function buildLibrary(now: number): DemoAsset[] {
   const random = seededRandom(20261211);
   return SAMPLES.map((sample, index) => {
-    const minAge = MIN_AGE_DAYS[sample.pack] ?? 0;
-    const ageDays = minAge + 3 + Math.floor(random() * 420);
+    // A screenshot in no other pack sits in Old screenshots, as on the phone.
+    const minAge = MIN_AGE_DAYS[sample.pack ?? (sample.screenshot ? 'old_screenshots' : '')] ?? 0;
+    const ageDays = minAge + 10 + Math.floor(random() * 420);
     const bytes = sample.screenshot
       ? 180_000 + Math.floor(random() * 820_000)
       : 1_400_000 + Math.floor(random() * 2_900_000);
     return {
       id: `demo-${String(index + 1).padStart(3, '0')}`,
-      createdAt: now - ageDays * DAY - Math.floor(random() * DAY),
+      createdAt:
+        index % ON_THIS_DAY_EVERY === 4
+          ? onThisDay(now, 1 + (index % 3))
+          : now - ageDays * DAY - Math.floor(random() * DAY),
       width: sample.width,
       height: sample.height,
       bytes,
       pack: sample.pack,
       screenshot: sample.screenshot,
+      labels: sample.labels,
+      flags: sample.flags,
       image: sample.image,
       reachedAt: 0.04 + random() * 0.92,
       picked: index % 3 === 0,
@@ -226,7 +247,7 @@ export class DemoPhotos implements PhotosApi {
   private packOf(asset: DemoAsset): string | null {
     if (this.decisions.has(asset.id)) return null;
     const progress = this.total > 0 ? this.scanned / this.total : 0;
-    if (progress >= asset.reachedAt) return asset.pack;
+    if (progress >= asset.reachedAt) return asset.pack ?? (asset.screenshot ? 'old_screenshots' : null);
     if (this.metadataDone && asset.screenshot) return 'old_screenshots';
     return null;
   }
@@ -289,7 +310,55 @@ export class DemoPhotos implements PhotosApi {
   }
 
   async getSupportedLabels(): Promise<string[]> {
-    return [];
+    return [...new Set(this.library.flatMap((asset) => asset.labels))].sort();
+  }
+
+  // ---- word search ----
+
+  /** True once the scan has reached this photo, as when the phone has its labels and text flags. */
+  private scannedYet(asset: DemoAsset): boolean {
+    const progress = this.total > 0 ? this.scanned / this.total : 0;
+    return progress >= asset.reachedAt;
+  }
+
+  /** Same rules as IndexStore.searchSQL: any part matches, rails on, newest first. */
+  private searchMembers(query: SearchQuery): DemoAsset[] {
+    const now = Date.now();
+    const today = new Date(now);
+    const labels = new Set(query.labels ?? []);
+    const flags = new Set(query.flags ?? []);
+    const cutoff = now - (query.minAgeDays ?? 0) * DAY;
+    return this.visible()
+      .filter((asset) => {
+        if (this.decisions.has(asset.id) || asset.createdAt > cutoff) return false;
+        const scanned = this.scannedYet(asset);
+        if (!scanned && !(asset.screenshot && this.metadataDone)) return false;
+        const taken = new Date(asset.createdAt);
+        const sameDay =
+          query.onThisDay === true &&
+          taken.getMonth() === today.getMonth() &&
+          taken.getDate() === today.getDate() &&
+          taken.getFullYear() < today.getFullYear();
+        if (sameDay) return true;
+        if (!scanned) return false;
+        return asset.labels.some((label) => labels.has(label)) || asset.flags.some((flag) => flags.has(flag));
+      })
+      .sort((a, b) => b.createdAt - a.createdAt);
+  }
+
+  async getSearchCounts(queries: SearchQuery[]): Promise<SearchCount[]> {
+    return queries.map((query) => {
+      const members = this.searchMembers(query);
+      return {
+        count: members.length,
+        bytes: members.reduce((sum, asset) => sum + asset.bytes, 0),
+        sampleIds: members.slice(0, 4).map((asset) => asset.id),
+      };
+    });
+  }
+
+  async getSearchAssets(query: SearchQuery, offset: number, limit: number): Promise<Asset[]> {
+    return this.searchMembers(query).slice(offset, offset + limit).map(toAsset);
   }
 }
 
