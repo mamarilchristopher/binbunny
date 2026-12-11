@@ -51,6 +51,7 @@ export default function Cleared() {
 
   return (
     <Screen
+      scroll
       footer={
         <>
           <PrimaryButton label="Next pack" onPress={nextPack} />

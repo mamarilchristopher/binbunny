@@ -42,6 +42,7 @@ export default function Welcome() {
 
   return (
     <Screen
+      scroll
       gap={14}
       footer={
         <>
