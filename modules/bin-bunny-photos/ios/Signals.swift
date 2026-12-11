@@ -33,6 +33,13 @@ struct Signals {
   var kwTicket = 0
   /// Currency amounts found.
   var kwCurrency = 0
+  /// Word-search flags found in the text (`TextFlags.phrases`). Ids only, never the text.
+  var textFlags: Set<String> = []
+
+  /// Every word-search flag for this photo: text flags plus flags read from the other signals.
+  var searchFlags: Set<String> {
+    textFlags.union(TextFlags.signalFlags(self))
+  }
 
   func confidence(of label: String) -> Float {
     labels.first { $0.0 == label }?.1 ?? 0
@@ -158,6 +165,7 @@ enum Analyzer {
       signals.kwReceipt = counts.receipt
       signals.kwTicket = counts.ticket
       signals.kwCurrency = counts.currency
+      signals.textFlags = TextFlags.match(lines: lines)
       // `lines` goes out of scope here. No text is stored or logged.
     } catch {
       reportOnce("text", error)

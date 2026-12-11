@@ -20,5 +20,7 @@ export type PhotosApi = Pick<
   | 'setDecision'
   | 'trashAssets'
   | 'getSupportedLabels'
+  | 'getSearchCounts'
+  | 'getSearchAssets'
   | 'addListener'
 >;

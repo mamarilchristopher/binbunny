@@ -477,6 +477,49 @@ final class Engine: @unchecked Sendable {
     }
   }
 
+  // MARK: - Word search
+
+  /// Today's month and day, and this year, from the phone's own calendar and time zone.
+  /// SQLite's 'localtime' reads the same time zone.
+  private func today() -> (monthDay: String, year: String) {
+    let parts = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+    return (
+      String(format: "%02d-%02d", parts.month ?? 1, parts.day ?? 1),
+      String(format: "%04d", parts.year ?? 1970)
+    )
+  }
+
+  func searchCounts(_ queries: [WordQuery]) -> [[String: Any]] {
+    guard let store else { return queries.map { _ in ["count": 0, "bytes": 0, "sampleIds": [String]()] } }
+    return store.searchSummaries(
+      queries,
+      now: Date().timeIntervalSince1970,
+      today: today(),
+      sampleCount: 4
+    ).map { summary in
+      ["count": summary.count, "bytes": summary.bytes, "sampleIds": summary.sampleIds]
+    }
+  }
+
+  func searchAssets(_ query: WordQuery, offset: Int, limit: Int) -> [[String: Any]] {
+    guard let store else { return [] }
+    return store.searchAssets(
+      query,
+      now: Date().timeIntervalSince1970,
+      today: today(),
+      offset: max(0, offset),
+      limit: max(0, min(limit, 1000))
+    ).map { asset in
+      Library.assetDictionary(
+        id: asset.id,
+        createdAt: asset.createdAt,
+        width: asset.width,
+        height: asset.height,
+        bytes: asset.bytes
+      )
+    }
+  }
+
   func setDecision(assetId: String, decision: String?) throws {
     guard let store else { throw IndexError(description: "The index is unavailable") }
     if let decision, decision != "keep", decision != "never" {

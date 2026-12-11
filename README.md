@@ -21,7 +21,7 @@ React Native + Expo (TypeScript), with one local Swift module for photos and rec
 ```
 src/app/                    screens (Expo Router: every file is a screen)
 src/components/             shared UI: buttons, mascot, photo tile, pack row
-src/features/               photos, scan, packs, debug log, browser demo (web only)
+src/features/               photos, scan, packs, word search, debug log, browser demo (web only)
 src/theme/theme.ts          brand tokens, unchanged from the brand pack
 modules/bin-bunny-photos/   the Swift module: library, scan, index, trash
 assets/                     app icon, splash, mascot poses and clips (mascot/anim), mark; assets/demo holds the demo's drawn photos

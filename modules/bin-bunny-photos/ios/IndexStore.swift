@@ -65,7 +65,8 @@ struct IndexedAsset {
 /// TypeScript never opens it. All access goes through one serial queue.
 final class IndexStore: @unchecked Sendable {
   /// Bump when the signals or pack rules change, so every asset is scanned again.
-  static let scanVersion: Int64 = 1
+  /// 2: word search (label_hits and flag_hits).
+  static let scanVersion: Int64 = 2
 
   private var db: OpaquePointer?
   private let queue = DispatchQueue(label: "app.binbunny.index")
@@ -155,6 +156,19 @@ final class IndexStore: @unchecked Sendable {
         PRIMARY KEY (asset_id, pack_id)
       );
       CREATE INDEX IF NOT EXISTS pack_hits_pack ON pack_hits(pack_id);
+      CREATE TABLE IF NOT EXISTS label_hits (
+        asset_id TEXT NOT NULL,
+        label TEXT NOT NULL,
+        confidence REAL NOT NULL,
+        PRIMARY KEY (asset_id, label)
+      );
+      CREATE INDEX IF NOT EXISTS label_hits_label ON label_hits(label, confidence);
+      CREATE TABLE IF NOT EXISTS flag_hits (
+        asset_id TEXT NOT NULL,
+        flag TEXT NOT NULL,
+        PRIMARY KEY (asset_id, flag)
+      );
+      CREATE INDEX IF NOT EXISTS flag_hits_flag ON flag_hits(flag);
       CREATE TABLE IF NOT EXISTS pack_defs (
         id TEXT PRIMARY KEY,
         priority INTEGER NOT NULL,
@@ -249,6 +263,8 @@ final class IndexStore: @unchecked Sendable {
         let gone = "SELECT id FROM assets WHERE seen != ?"
         try runRaw("DELETE FROM signals WHERE asset_id IN (\(gone));", [.int(generation)])
         try runRaw("DELETE FROM pack_hits WHERE asset_id IN (\(gone));", [.int(generation)])
+        try runRaw("DELETE FROM label_hits WHERE asset_id IN (\(gone));", [.int(generation)])
+        try runRaw("DELETE FROM flag_hits WHERE asset_id IN (\(gone));", [.int(generation)])
         try runRaw("DELETE FROM assets WHERE seen != ?;", [.int(generation)])
         removed = Int(sqlite3_changes(db))
       }
@@ -326,6 +342,8 @@ final class IndexStore: @unchecked Sendable {
           ]
         )
         try runRaw("DELETE FROM signals WHERE asset_id = ?;", [.text(assetId)])
+        try runRaw("DELETE FROM label_hits WHERE asset_id = ?;", [.text(assetId)])
+        try runRaw("DELETE FROM flag_hits WHERE asset_id = ?;", [.text(assetId)])
         try runRaw(
           "DELETE FROM pack_hits WHERE asset_id = ? AND pack_id != ?;",
           [.text(assetId), .text(PackRules.oldScreenshots)]
@@ -362,6 +380,19 @@ final class IndexStore: @unchecked Sendable {
           try runRaw(
             "INSERT OR REPLACE INTO pack_hits (asset_id, pack_id, score) VALUES (?, ?, ?);",
             [.text(assetId), .text(packId), .real(score)]
+          )
+        }
+        // Word search reads these two tables. Labels are the classifier's own names.
+        for (label, confidence) in s.labels {
+          try runRaw(
+            "INSERT OR REPLACE INTO label_hits (asset_id, label, confidence) VALUES (?, ?, ?);",
+            [.text(assetId), .text(label), .real(Double(confidence))]
+          )
+        }
+        for flag in s.searchFlags {
+          try runRaw(
+            "INSERT OR IGNORE INTO flag_hits (asset_id, flag) VALUES (?, ?);",
+            [.text(assetId), .text(flag)]
           )
         }
       }
@@ -462,6 +493,110 @@ final class IndexStore: @unchecked Sendable {
         }
       }
       return result
+    }
+  }
+
+  // MARK: - Word search
+
+  /// Photos that match a word search, after the same safety rails as packs. A photo can match
+  /// many words and can also sit in a pack. Photos with no scan result never match, except
+  /// screenshots on "on this day".
+  private func searchSQL(_ query: WordQuery, now: Double, today: (monthDay: String, year: String))
+    -> (sql: String, params: [SQLValue])?
+  {
+    var matches: [String] = []
+    var params: [SQLValue] = []
+    if !query.labels.isEmpty {
+      let placeholders = Array(repeating: "?", count: query.labels.count).joined(separator: ",")
+      matches.append(
+        "a.id IN (SELECT asset_id FROM label_hits WHERE confidence >= ? AND label IN (\(placeholders)))"
+      )
+      params.append(.real(query.minConfidence))
+      params += query.labels.map { SQLValue.text($0) }
+    }
+    if !query.flags.isEmpty {
+      let placeholders = Array(repeating: "?", count: query.flags.count).joined(separator: ",")
+      matches.append("a.id IN (SELECT asset_id FROM flag_hits WHERE flag IN (\(placeholders)))")
+      params += query.flags.map { SQLValue.text($0) }
+    }
+    if query.onThisDay {
+      matches.append(
+        """
+        (strftime('%m-%d', a.created_at, 'unixepoch', 'localtime') = ?
+          AND strftime('%Y', a.created_at, 'unixepoch', 'localtime') < ?)
+        """
+      )
+      params += [.text(today.monthDay), .text(today.year)]
+    }
+    guard !matches.isEmpty else { return nil }
+    let sql = """
+      SELECT a.id AS id, a.created_at AS created_at, a.width AS width, a.height AS height,
+        COALESCE(a.bytes, 0) AS bytes
+      FROM assets a
+      LEFT JOIN signals s ON s.asset_id = a.id
+      LEFT JOIN decisions k ON k.asset_id = a.id
+      WHERE a.is_favorite = 0
+        AND a.in_album = 0
+        AND a.is_edited = 0
+        AND a.is_live = 0
+        AND a.is_burst = 0
+        AND k.asset_id IS NULL
+        AND (a.is_screenshot = 1 OR (s.asset_id IS NOT NULL AND s.has_face = 0))
+        AND a.created_at <= ?
+        AND (\(matches.joined(separator: " OR ")))
+      """
+    let cutoff = now - Double(query.minAgeDays) * 86400.0
+    return (sql, [.real(cutoff)] + params)
+  }
+
+  func searchSummaries(
+    _ queries: [WordQuery],
+    now: Double,
+    today: (monthDay: String, year: String),
+    sampleCount: Int
+  ) -> [SearchSummary] {
+    queue.sync {
+      queries.map { (query: WordQuery) -> SearchSummary in
+        guard let built = searchSQL(query, now: now, today: today) else {
+          return SearchSummary(count: 0, bytes: 0, sampleIds: [])
+        }
+        // One pass: the newest photos, each row carrying the totals for the whole result.
+        let rows = (try? queryRaw(
+          """
+          SELECT id, COUNT(*) OVER (), SUM(bytes) OVER ()
+          FROM (\(built.sql)) ORDER BY created_at DESC LIMIT ?;
+          """,
+          built.params + [.int(Int64(max(1, sampleCount)))]
+        ) { row in (row.text(0), Int(row.int(1)), row.int(2)) }) ?? []
+        guard let first = rows.first else {
+          return SearchSummary(count: 0, bytes: 0, sampleIds: [])
+        }
+        return SearchSummary(count: first.1, bytes: first.2, sampleIds: rows.map { $0.0 })
+      }
+    }
+  }
+
+  func searchAssets(
+    _ query: WordQuery,
+    now: Double,
+    today: (monthDay: String, year: String),
+    offset: Int,
+    limit: Int
+  ) -> [IndexedAsset] {
+    queue.sync {
+      guard let built = searchSQL(query, now: now, today: today) else { return [] }
+      return (try? queryRaw(
+        "\(built.sql) ORDER BY a.created_at DESC LIMIT ? OFFSET ?;",
+        built.params + [.int(Int64(limit)), .int(Int64(offset))]
+      ) { row in
+        IndexedAsset(
+          id: row.text(0),
+          createdAt: row.double(1),
+          width: Int(row.int(2)),
+          height: Int(row.int(3)),
+          bytes: row.int(4)
+        )
+      }) ?? []
     }
   }
 
@@ -597,6 +732,8 @@ final class IndexStore: @unchecked Sendable {
           let params = chunk.map { SQLValue.text($0) }
           try runRaw("DELETE FROM signals WHERE asset_id IN (\(placeholders));", params)
           try runRaw("DELETE FROM pack_hits WHERE asset_id IN (\(placeholders));", params)
+          try runRaw("DELETE FROM label_hits WHERE asset_id IN (\(placeholders));", params)
+          try runRaw("DELETE FROM flag_hits WHERE asset_id IN (\(placeholders));", params)
           try runRaw("DELETE FROM assets WHERE id IN (\(placeholders));", params)
         }
       }

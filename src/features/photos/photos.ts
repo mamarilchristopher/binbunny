@@ -23,3 +23,11 @@ export const photosModule: PhotosApi | null = BinBunnyPhotos ?? demo?.photos ?? 
 export function thumbnailSource(assetId: string): ImageSource | ImageRequireSource {
   return demo?.imageFor(assetId) ?? { uri: `ph://${assetId}` };
 }
+
+/**
+ * True when the installed build has word search. A development build made before 2026-12-11
+ * lacks it; the search screens then ask for a new build instead of crashing.
+ */
+export function hasSearch(module: PhotosApi | null): module is PhotosApi {
+  return typeof module?.getSearchCounts === 'function' && typeof module?.getSearchAssets === 'function';
+}

@@ -1,25 +1,39 @@
 import { router } from 'expo-router';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { useMemo } from 'react';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton, SecondaryButton, TextButton } from '@/components/Button';
-import { ShareIcon } from '@/components/icons';
+import { SearchIcon, ShareIcon } from '@/components/icons';
 import { InfoBanner } from '@/components/InfoBanner';
 import { MissingModule } from '@/components/MissingModule';
 import { PackRow } from '@/components/PackRow';
 import { Screen } from '@/components/Screen';
 import { SpeechBubble } from '@/components/SpeechBubble';
 import { type } from '@/components/typography';
+import { WordChip } from '@/components/WordChip';
 import { usePacks } from '@/features/packs/usePacks';
-import { photosModule, type Pack } from '@/features/photos/photos';
+import { hasSearch, photosModule, type Pack } from '@/features/photos/photos';
 import { useScanState } from '@/features/scan/useScanState';
+import { useWordCounts } from '@/features/search/useWordCounts';
+import { allWords, type Word } from '@/features/search/words';
 import { formatBytes, formatCount } from '@/lib/format';
 import { canvas } from '@/theme/extras';
-import { colors, fonts } from '@/theme/theme';
+import { border, colors, fonts, radius } from '@/theme/theme';
+
+/** Word chips shown on the report; the search screen shows them all. */
+const TOP_WORDS = 6;
 
 /** Screen 2, Junk report: total junk, the five biggest packs, and every other pack. */
 export default function Report() {
   const scan = useScanState();
   const { packs, totalCount, totalBytes, loading } = usePacks();
+  const words = useMemo(() => allWords(), []);
+  const { counts } = useWordCounts(words);
+  const topWords = words
+    .filter((word) => (counts.get(word.id)?.count ?? 0) > 0)
+    .sort((a, b) => (counts.get(b.id)?.count ?? 0) - (counts.get(a.id)?.count ?? 0))
+    .slice(0, TOP_WORDS);
+  const openWord = (word: Word) => router.push({ pathname: '/word/[id]', params: { id: word.id } });
 
   if (!photosModule) {
     return <MissingModule />;
@@ -80,6 +94,34 @@ export default function Report() {
         </Text>
       </View>
 
+      {hasSearch(photosModule) ? (
+        <>
+          <Text style={[type.sectionLabel, styles.section]}>Search by word</Text>
+          <Pressable
+            onPress={() => router.push('/search')}
+            accessibilityRole="search"
+            accessibilityLabel="Search by word"
+            accessibilityHint="Opens word search"
+            style={({ pressed }) => [styles.searchField, pressed && styles.pressed]}
+          >
+            <SearchIcon />
+            <Text style={styles.searchPlaceholder}>Receipt, pet, promo, any word</Text>
+          </Pressable>
+          {topWords.length > 0 ? (
+            <View style={styles.chips}>
+              {topWords.map((word) => (
+                <WordChip
+                  key={word.id}
+                  name={word.name}
+                  count={counts.get(word.id)?.count}
+                  onPress={() => openWord(word)}
+                />
+              ))}
+            </View>
+          ) : null}
+        </>
+      ) : null}
+
       {biggest.length > 0 ? (
         <>
           <Text style={[type.sectionLabel, styles.section]}>
@@ -125,4 +167,18 @@ const styles = StyleSheet.create({
   totalLabel: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.cream },
   section: { marginTop: 4 },
   list: { gap: 8 },
+  searchField: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 52,
+    paddingHorizontal: 14,
+    borderRadius: radius.row,
+    backgroundColor: colors.paper,
+    borderWidth: border.width,
+    borderColor: border.color,
+  },
+  searchPlaceholder: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.slate },
+  pressed: { opacity: 0.85 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

@@ -28,7 +28,9 @@ const NUMBERS_DELAY_MS = 2600;
  * only for photos that really went to Recently Deleted.
  */
 export default function Cleared() {
-  const params = useLocalSearchParams<{ count?: string; bytes?: string; packId?: string }>();
+  const params = useLocalSearchParams<{ count?: string; bytes?: string; packId?: string; wordId?: string }>();
+  // A clear from word search goes back to search; a pack clear offers the next pack.
+  const fromSearch = Boolean(params.wordId);
   const count = Number(params.count ?? 0);
   const bytes = params.bytes ? Number(params.bytes) : null;
   // With Reduce Motion the still Full pose shows, with paper scraps drawn around it.
@@ -53,7 +55,11 @@ export default function Cleared() {
       scroll
       footer={
         <>
-          <PrimaryButton label="Next pack" onPress={nextPack} />
+          {fromSearch ? (
+            <PrimaryButton label="Search another word" onPress={() => router.replace('/search')} />
+          ) : (
+            <PrimaryButton label="Next pack" onPress={nextPack} />
+          )}
           <SecondaryButton label="Share my numbers" icon={<ShareIcon />} onPress={shareNumbers} />
         </>
       }

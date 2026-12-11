@@ -37,6 +37,16 @@ Phones: the iPhone 16 Pro Max that stays on iOS 18, and an iPhone 17 Pro Max on 
 6. Safety rails: favourite a photo from a pack in Photos, add another to an album. Both leave the pack.
 7. Done when: one pack is cleared into Recently Deleted on the iOS 18 phone and on the iOS 26 phone.
 
+## Word search
+
+1. After the scan, the report shows "Search by word" and up to six word chips with counts.
+2. The search screen lists the words with counts, today's date first. Words with nothing found are listed in one line.
+3. Type "dog": Pet appears. Type the name of a thing you have photos of, like "bicycle": a chip for it appears.
+4. Open Receipt. Nothing starts selected. Tap two photos, then Feed. iOS asks to confirm. Delete. The two photos are in Recently Deleted.
+5. A favourite, a photo in an album, a photo with a face, and a photo from the last 7 days never show in any word.
+6. Today's date shows photos taken on this date in earlier years, without faces.
+7. Dev tools, label list: share it into `docs/BUILDLOG.md` with the iOS version, so the labels in `src/features/search/words.ts` can be checked.
+
 ## Mascot clips (any milestone build)
 
 1. Welcome: Bin Bunny pops out of the bin and waves once, then breathes in a loop. No box or dark edge shows around the clip.

@@ -75,3 +75,12 @@ export function ShareIcon({ size = 20, color = colors.ink, strokeWidth = 2 }: Ic
     </Svg>
   );
 }
+
+export function SearchIcon({ size = 20, color = colors.ink, strokeWidth = 2.5 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Circle cx="11" cy="11" r="6.5" />
+      <Path d="M16 16l4.5 4.5" />
+    </Svg>
+  );
+}
