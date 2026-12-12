@@ -137,4 +137,7 @@ export const SAMPLES: Sample[] = [
   { pack: null, image: require('../../../assets/demo/other-29.jpg'), width: 360, height: 480, screenshot: false, labels: [], flags: ["business"] },
   { pack: null, image: require('../../../assets/demo/other-30.jpg'), width: 360, height: 480, screenshot: false, labels: ["checkbook"], flags: ["check", "amounts"] },
   { pack: null, image: require('../../../assets/demo/other-31.jpg'), width: 360, height: 480, screenshot: false, labels: ["cardboard_box"], flags: ["shipping", "delivery"] },
+  { pack: null, image: require('../../../assets/demo/other-32.jpg'), width: 360, height: 480, screenshot: false, labels: ["carrot", "vegetable", "produce", "food"], flags: [] },
+  { pack: null, image: require('../../../assets/demo/other-33.jpg'), width: 360, height: 480, screenshot: false, labels: ["carrot", "vegetable", "produce", "food"], flags: [] },
+  { pack: null, image: require('../../../assets/demo/other-34.jpg'), width: 360, height: 480, screenshot: false, labels: ["carrot", "vegetable", "produce", "food"], flags: [] },
 ];

@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { BackButton } from '@/components/BackButton';
 import { PrimaryButton, SecondaryButton, TextButton } from '@/components/Button';
+import { CarrotSnackCard } from '@/components/CarrotSnackCard';
 import { ChevronRightIcon, SearchIcon, ShareIcon } from '@/components/icons';
 import { InfoBanner } from '@/components/InfoBanner';
 import { MissingModule } from '@/components/MissingModule';
@@ -13,6 +14,7 @@ import { Screen } from '@/components/Screen';
 import { SpeechBubble } from '@/components/SpeechBubble';
 import { type } from '@/components/typography';
 import { WordChip } from '@/components/WordChip';
+import { noteCarrotCount, useCarrotSnack } from '@/features/carrots/carrots';
 import { useFetchInfo } from '@/features/fetch/useFetchInfo';
 import { usePacks } from '@/features/packs/usePacks';
 import { hasFetch, hasSearch, photosModule, type Pack, type Stats } from '@/features/photos/photos';
@@ -74,6 +76,11 @@ export default function Report() {
     .slice(0, TOP_WORDS);
   const openWord = (word: Word) => router.push({ pathname: '/word/[id]', params: { id: word.id } });
   const fetchInfo = useFetchInfo();
+  // The carrot easter egg: photos of carrots, pinned at the top as the Carrot snack.
+  const carrots = useCarrotSnack();
+  useEffect(() => {
+    if (!carrots.loading) noteCarrotCount(carrots.count);
+  }, [carrots.loading, carrots.count]);
 
   if (!photosModule) {
     return <MissingModule />;
@@ -148,6 +155,7 @@ export default function Report() {
           {`Still rummaging: ${formatCount(scan.scanned)} of ${formatCount(scan.total)} checked. More snacks turn up as I go.`}
         </InfoBanner>
       ) : null}
+      {carrots.count > 0 ? <CarrotSnackCard snack={carrots} onOpen={() => router.push('/carrots')} /> : null}
       <View style={styles.totalCard} accessible accessibilityLabel={`${formatCount(totalCount)} photos look like clutter`}>
         <Text style={styles.totalNumber}>{formatCount(totalCount)}</Text>
         <Text style={styles.totalLabel}>photos look like clutter</Text>

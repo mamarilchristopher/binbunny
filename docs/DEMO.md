@@ -18,8 +18,9 @@ Real, the same code as the iPhone app:
 
 Stand-ins, web build only:
 
-- The photo library is 121 drawn sample images in `assets/demo`. None comes from a real photo library.
-  90 sit in junk packs; 31 (`other-NN`) are only found by word search.
+- The photo library is 124 drawn sample images in `assets/demo`. None comes from a real photo library.
+  90 sit in junk packs; 34 (`other-NN`) are only found by word search, three of them carrots for the
+  carrot easter egg.
 - Each sample's labels and word flags are written by the drawing script, as the phone's scan would
   plausibly find them, not recognised from the image. Every ninth sample is dated today in an
   earlier year, so today's date has photos.
