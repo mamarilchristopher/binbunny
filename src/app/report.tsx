@@ -132,7 +132,7 @@ export default function Report() {
           )}
           <Text style={[type.caption, styles.center]}>
             {stats && stats.clearedCount > 0
-              ? 'Numbers only, plus your picture if you add one.'
+              ? 'Numbers only, plus your picture and name if you add them.'
               : 'Numbers only. Sharing never includes a photo.'}
           </Text>
         </>

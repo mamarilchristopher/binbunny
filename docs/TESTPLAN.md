@@ -93,8 +93,10 @@ Phones: the iPhone 16 Pro Max that stays on iOS 18, and an iPhone 17 Pro Max on 
 3. "Share my receipt": the iPhone share sheet opens with the picture. Save Image, open it in Photos: 1080 x 1920, sharp text, no photo on it.
 4. On the haul, "Make my haul card" (once something was munched since install). The card shows munched, My gallery before and now, Fetch best and Snacks eaten.
 5. "Add my picture": your photos, newest first. Pick one: it shows in the circle at the top right of the card. "Change my picture" and "Remove my picture" work, and the picture is still there after closing and opening the app.
-6. "Share my haul card": share sheet with the picture, picture included if set. Delete the picked photo in Photos: the card goes back to "SINCE INSTALL" with no picture.
-7. Note in `docs/BUILDLOG.md` if any text is cut off or the bubble covers Bin Bunny on either phone.
+6. Under the card, type a name in "Name on the card": it shows beside the picture as you type, and a long name ends in "…". Tap Done, leave the screen and come back, then close and reopen the app: the name is still there. Clear the field: the name leaves the card.
+7. "Share my haul card": share sheet with the picture, picture and name included if set. Delete the picked photo in Photos: the card shows the name alone, or "SINCE INSTALL" when there is no name.
+8. Tap the name field with the keyboard up: the field scrolls clear of the keyboard and "Share my haul card" still works.
+9. Note in `docs/BUILDLOG.md` if any text is cut off or the bubble covers Bin Bunny on either phone.
 
 ## Carrot easter egg
 

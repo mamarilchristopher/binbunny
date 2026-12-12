@@ -75,6 +75,13 @@ function seededRandom(seed: number) {
   };
 }
 
+/**
+ * The haul card picture the demo starts with: Chris's sample (2026-12-12). It is not one of the
+ * library's photos, so it never shows in a snack, a search or Play fetch.
+ */
+const PROFILE_SAMPLE_ID = 'demo-profile';
+const PROFILE_SAMPLE: ImageRequireSource = require('../../../assets/demo/profile-sample.jpg');
+
 /** Every ninth photo was taken on today's date in an earlier year, for "on this day". */
 const ON_THIS_DAY_EVERY = 9;
 
@@ -132,12 +139,15 @@ export class DemoPhotos implements PhotosApi {
   private fetchBest = 0;
   /** Snacks eaten: one per snack per feed, like the clears table on the phone. */
   private snacksEaten = 0;
-  private profilePhotoId: string | null = null;
+  /** Chris's sample picture and name (2026-12-12), so the demo's haul card shows both at once. */
+  private profilePhotoId: string | null = PROFILE_SAMPLE_ID;
+  private cardName: string | null = 'Shrekky';
   private listeners = new Map<string, Set<Listener>>();
 
   constructor(private readonly usageText: string) {}
 
   imageFor(assetId: string): ImageRequireSource | undefined {
+    if (assetId === PROFILE_SAMPLE_ID) return PROFILE_SAMPLE;
     return this.library.find((asset) => asset.id === assetId)?.image;
   }
 
@@ -445,11 +455,21 @@ export class DemoPhotos implements PhotosApi {
 
   async getProfilePhoto(): Promise<string | null> {
     const id = this.profilePhotoId;
+    if (id === PROFILE_SAMPLE_ID) return id;
     return id && !this.trashed.has(id) && this.library.some((asset) => asset.id === id) ? id : null;
   }
 
   async setProfilePhoto(assetId: string | null): Promise<void> {
     this.profilePhotoId = assetId || null;
+  }
+
+  async getCardName(): Promise<string | null> {
+    return this.cardName;
+  }
+
+  async setCardName(name: string | null): Promise<void> {
+    const trimmed = name?.trim() ?? '';
+    this.cardName = trimmed ? trimmed : null;
   }
 }
 
