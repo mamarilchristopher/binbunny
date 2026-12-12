@@ -60,7 +60,7 @@ declare class BinBunnyPhotosModule extends NativeModule<BinBunnyPhotosModuleEven
   setProfilePhoto(assetId: string | null): Promise<void>;
   /**
    * The name the person typed for their haul card, or null when none is set. Added 2026-12-12
-   * (decision 79). Kept only on the phone.
+   * (decision 80). Kept only on the phone.
    */
   getCardName(): Promise<string | null>;
   /** Saves the haul card's name, or forgets it with null or an empty string. */

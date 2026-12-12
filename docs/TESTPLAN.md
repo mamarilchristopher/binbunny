@@ -98,6 +98,18 @@ Phones: the iPhone 16 Pro Max that stays on iOS 18, and an iPhone 17 Pro Max on 
 8. Tap the name field with the keyboard up: the field scrolls clear of the keyboard and "Share my haul card" still works.
 9. Note in `docs/BUILDLOG.md` if any text is cut off or the bubble covers Bin Bunny on either phone.
 
+## Carrot easter egg
+
+Needs a few photos of carrots older than a week, with no faces, not favourites and in no album. Take some, or set the phone's date aside: the 7-day rule applies.
+
+1. Open the haul after a scan has reached them: "Rare find: carrots!" sits at the top, above the clutter total, with "Carrot snack", the count and up to four carrot photos. Bin Bunny on the card begs once (paws together, carrot eyes, three hops), then breathes. It does not beg again on its own.
+2. Open a snack and come back: no new beg. Tap Bin Bunny on the card: it begs once more. Tapping again while it begs does nothing.
+3. Close and reopen the app, then open the haul: it begs once, as the carrots are still there.
+4. Tap the card: every carrot photo is selected. Tap one to keep it, then Feed: iOS asks first. Confirm: Cleared plays Bin Bunny eating three carrots one by one, then flopping back in the bin belly up, and it lies there breathing with a small burp. No jump between the two. The numbers fade in around the gulp.
+5. Back on the haul, the card is gone. The kept photo is in "Your stash". "Want your receipt?" shows a "Carrot snack" line.
+6. Reduce Motion on: the card shows the begging pose for about two seconds, then the resting pose. Cleared shows the lounging pose, with no paper scraps.
+7. No carrot photos: no card, and nothing else on the haul moves.
+
 ## Mascot clips (any milestone build)
 
 1. Welcome: Bin Bunny pops out of the bin and waves once, then breathes in a loop. No box or dark edge shows around the clip.
