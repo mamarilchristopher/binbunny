@@ -527,6 +527,29 @@ final class Engine: @unchecked Sendable {
     }
   }
 
+  // MARK: - Name on the haul card
+
+  /// Longest name kept, matching CARD_NAME_MAX in the app.
+  static let cardNameMax = 24
+
+  /// The name the person typed for their haul card, kept in the meta table on the phone.
+  func cardName() -> String? {
+    guard let store, let name = store.metaValue("cardName"), !name.isEmpty else { return nil }
+    return name
+  }
+
+  /// Saves the haul card's name, trimmed and cut to `cardNameMax` characters,
+  /// or forgets it when nil or blank.
+  func setCardName(_ name: String?) {
+    guard let store else { return }
+    let trimmed = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    if trimmed.isEmpty {
+      store.removeMetaValue("cardName")
+    } else {
+      store.setMetaValue("cardName", String(trimmed.prefix(Engine.cardNameMax)))
+    }
+  }
+
   // MARK: - Word search
 
   /// Today's month and day, and this year, from the phone's own calendar and time zone.

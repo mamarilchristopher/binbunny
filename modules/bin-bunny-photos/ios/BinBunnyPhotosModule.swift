@@ -2,8 +2,8 @@ import ExpoModulesCore
 import Photos
 
 /// The Bin Bunny photo module. Contract (frozen 2026-12-12; word search, getStats, fetch, the
-/// stash and the haul card added with Chris's approval, decisions 53, 64, 75 and 76 in
-/// docs/DECISIONS.md):
+/// stash, the haul card and its name added with Chris's approval, decisions 53, 64, 75, 76 and
+/// 80 in docs/DECISIONS.md):
 ///
 ///   getAccess(): Access
 ///   requestAccess(): Promise<Access>
@@ -26,6 +26,8 @@ import Photos
 ///   saveFetchScore(score): Promise<{ best, isNewBest }>                  added 2026-12-11
 ///   getProfilePhoto(): Promise<string | null>                           added 2026-12-12 (haul card)
 ///   setProfilePhoto(assetId | null): Promise<void>                       added 2026-12-12 (haul card)
+///   getCardName(): Promise<string | null>                                added 2026-12-12 (haul card name, decision 80)
+///   setCardName(name | null): Promise<void>                              added 2026-12-12 (haul card name, decision 80)
 ///   events: onScanProgress { scanned, total }, onPacksChanged {}, onLog { level, message }
 public class BinBunnyPhotosModule: Module {
   public func definition() -> ModuleDefinition {
@@ -181,6 +183,19 @@ public class BinBunnyPhotosModule: Module {
     AsyncFunction("setProfilePhoto") { (assetId: String?, promise: Promise) in
       DispatchQueue.global(qos: .userInitiated).async {
         Engine.shared.setProfilePhoto(assetId)
+        promise.resolve()
+      }
+    }
+
+    AsyncFunction("getCardName") { (promise: Promise) in
+      DispatchQueue.global(qos: .userInitiated).async {
+        promise.resolve(Engine.shared.cardName())
+      }
+    }
+
+    AsyncFunction("setCardName") { (name: String?, promise: Promise) in
+      DispatchQueue.global(qos: .userInitiated).async {
+        Engine.shared.setCardName(name)
         promise.resolve()
       }
     }
