@@ -22,13 +22,18 @@ const SCRAPS = [
   { left: 28, top: 84, width: 14, height: 10, color: colors.carrot, rotate: '35deg' },
 ] as const;
 
-/** The shredding clip's Full face appears at 2.62 s; the numbers fade in with it (ANIMATIONS.md). */
+/**
+ * The shredding clip's Full face appears at 2.62 s; the numbers fade in with it (ANIMATIONS.md).
+ * The carrot feast's gulp and sigh come at the same time, 2.6 s in.
+ */
 const NUMBERS_DELAY_MS = 2600;
 
 /**
  * Screen 5, Cleared. Reached only after iOS confirmed the delete, so the shred plays
  * only for photos that really went to Recently Deleted. "Want your receipt?" opens this
  * session's receipt to share; since-install totals live on the haul card, from the report.
+ * After the Carrot snack (the carrot easter egg), Bin Bunny feasts on carrots instead, once,
+ * then lies back in the bin belly up.
  */
 export default function Cleared() {
   const params = useLocalSearchParams<{
@@ -39,11 +44,13 @@ export default function Cleared() {
     fetchScore?: string;
     fetchBest?: string;
     newBest?: string;
+    carrots?: string;
   }>();
   // A clear from word search goes back to search; from fetch, it offers another game; a snack
   // clear offers the next snack.
   const fromSearch = Boolean(params.wordId);
   const fromFetch = Boolean(params.fetchScore);
+  const fromCarrots = Boolean(params.carrots);
   const fetchScore = Number(params.fetchScore ?? 0);
   const count = Number(params.count ?? 0);
   const bytes = params.bytes ? Number(params.bytes) : null;
@@ -78,7 +85,7 @@ export default function Cleared() {
       }
     >
       <View style={styles.stage}>
-        {reduceMotion
+        {reduceMotion && !fromCarrots
           ? SCRAPS.map((scrap, index) => (
               <View
                 key={index}
@@ -99,7 +106,11 @@ export default function Cleared() {
               />
             ))
           : null}
-        <BinBunny state="shredding" size={176} />
+        {fromCarrots ? (
+          <BinBunny state="lounging" intro="feast" size={176} />
+        ) : (
+          <BinBunny state="shredding" size={176} />
+        )}
       </View>
       <Animated.View entering={FadeIn.delay(NUMBERS_DELAY_MS).duration(300)} style={styles.numbers}>
         <Text style={[type.display, styles.center]}>{formatCount(count)} munched</Text>
